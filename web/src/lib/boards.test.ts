@@ -68,12 +68,3 @@ test('prefix label and trade badge', async () => {
   assert.equal(tradeBadge('market', 'selling', 'sell'), 'selling');
   assert.equal(tradeBadge('free', 'selling', ''), null);
 });
-
-test('board groups place every board once, unknown ones under 기타', async () => {
-  const { groupBoards } = await import('./boards.ts');
-  const out = groupBoards([{ slug: 'jobs' }, { slug: 'free' }, { slug: 'brand-new' }, { slug: 'market' }]);
-  assert.deepEqual(
-    out.map((s) => [s.title, s.boards.map((b) => b.slug)]),
-    [['소통', ['free']], ['사고팔고', ['market']], ['집·일자리', ['jobs']], ['기타', ['brand-new']]]
-  );
-});

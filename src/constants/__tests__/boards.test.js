@@ -97,14 +97,3 @@ describe('board prefixes (말머리)', () => {
     expect(getTradeBadge('jobs', 'selling', 'hiring')).toBeNull();
   });
 });
-
-describe('board list sections', () => {
-  const { groupBoards } = require('../boards');
-
-  it('places each board once, by topic, unknown ones under other', () => {
-    const out = groupBoards([{ slug: 'jobs' }, { slug: 'free' }, { slug: 'brand-new' }, { slug: 'market' }]);
-    expect(out.map((s) => [s.key, s.boards.map((b) => b.slug)])).toEqual([
-      ['talk', ['free']], ['trade', ['market']], ['living', ['jobs']], ['other', ['brand-new']],
-    ]);
-  });
-});

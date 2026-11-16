@@ -189,9 +189,6 @@ export const TRANSLATIONS = {
       tradeChangeConfirm: '"{label}"(으)로 변경할까요?',
       prefixNone: '말머리 없음',
     },
-    boardGroup: {
-      talk: '소통', trade: '사고팔고', living: '집·일자리', info: '정보', other: '기타',
-    },
     prefix: {
       sell: '팝니다', buy: '삽니다', give: '나눔해요', want: '구해요',
       offer: '방 있어요', seek: '방 구해요', hiring: '구인', seeking: '구직',
@@ -1115,9 +1112,6 @@ export const TRANSLATIONS = {
       tradeChangeConfirm: 'Change to "{label}"?',
       rentChangeToTaken: 'Mark Taken', rentChangeToAvailable: 'Back to Available',
       prefixNone: 'No tag',
-    },
-    boardGroup: {
-      talk: 'Community', trade: 'Buy & Sell', living: 'Housing & Jobs', info: 'Info', other: 'Other',
     },
     prefix: {
       sell: 'Selling', buy: 'Buying', give: 'Free', want: 'Wanted',

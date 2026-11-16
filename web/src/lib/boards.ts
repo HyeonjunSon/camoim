@@ -206,33 +206,6 @@ export function boardEmoji(slug?: string): string {
   return BOARD_EMOJI[slug] ?? '📝';
 }
 
-// Rail sections. A board not listed lands in 기타, so a new board shows up
-// without anyone remembering to file it here. School boards keep their own
-// 내 학교 section.
-export const BOARD_GROUPS: { title: string; titleEn: string; slugs: string[] }[] = [
-  { title: '소통', titleEn: 'Community', slugs: ['free', 'anonymous', 'meetup', 'intro'] },
-  { title: '사고팔고', titleEn: 'Buy & Sell', slugs: ['market', 'giveaway', 'car'] },
-  { title: '집·일자리', titleEn: 'Housing & Jobs', slugs: ['roomrent', 'realestate', 'jobs'] },
-  { title: '정보', titleEn: 'Info', slugs: ['immigration', 'study', 'workingholiday', 'exchange'] },
-];
-
-/** Splits boards into rail sections, keeping the API's order inside each one. */
-export function groupBoards<T extends { slug: string }>(
-  boards: T[],
-  lang: Lang = 'ko'
-): { title: string; boards: T[] }[] {
-  const placed = new Set<string>();
-  const sections = BOARD_GROUPS.map((g) => {
-    const inGroup = boards.filter((b) => g.slugs.includes(b.slug));
-    inGroup.forEach((b) => placed.add(b.slug));
-    return { title: lang === 'en' ? g.titleEn : g.title, boards: inGroup };
-  });
-  const rest = boards.filter((b) => !placed.has(b.slug));
-  return [...sections, { title: lang === 'en' ? 'Other' : '기타', boards: rest }].filter(
-    (s) => s.boards.length > 0
-  );
-}
-
 // English board names and descriptions, copied from the app (boardName / boardDesc in
 // src/lib/i18n.js). Korean comes from the API's own `name`, so only English lives here.
 const BOARD_NAMES_EN: Record<string, string> = {

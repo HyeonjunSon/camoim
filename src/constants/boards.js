@@ -70,24 +70,3 @@ export function getTradeBadge(boardSlug, tradeStatus, prefix) {
   if (status === 'selling' && isWantPrefix(boardSlug, prefix)) return null;
   return status;
 }
-
-// Board list sections — keys are i18n `boardGroup.<key>`. A board not listed lands in `other`,
-// so a new board still shows up. Mirrors BOARD_GROUPS in web/src/lib/boards.ts.
-export const BOARD_GROUPS = [
-  { key: 'talk', slugs: ['free', 'anonymous', 'meetup', 'intro'] },
-  { key: 'trade', slugs: ['market', 'giveaway', 'car'] },
-  { key: 'living', slugs: ['roomrent', 'realestate', 'jobs'] },
-  { key: 'info', slugs: ['immigration', 'study', 'workingholiday', 'exchange'] },
-];
-
-// Splits boards into sections, keeping the incoming order inside each; empty sections are dropped
-export function groupBoards(boards) {
-  const placed = new Set();
-  const sections = BOARD_GROUPS.map((g) => {
-    const inGroup = boards.filter((b) => g.slugs.includes(b.slug));
-    inGroup.forEach((b) => placed.add(b.slug));
-    return { key: g.key, boards: inGroup };
-  });
-  const rest = boards.filter((b) => !placed.has(b.slug));
-  return [...sections, { key: 'other', boards: rest }].filter((s) => s.boards.length > 0);
-}

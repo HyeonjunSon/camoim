@@ -590,13 +590,13 @@ cd web && nvm use && npm test   # 웹 (Node 내장 러너, 35 tests)
 - 예외: 본인 "내 글" 목록, 관리자 콘솔(`/api/admin/posts`)
 - **공개 프로필 글 목록은 모임 글(`groupId`)·학교 게시판 글도 뺀다** — 멤버·재학생 전용 글이 프로필로 새던 문제
 
-### 10. 말머리 (Post.prefix) · 게시판 묶음
+### 10. 말머리 (Post.prefix)
 - `Post.prefix`는 키(`sell`/`buy`/`hiring`…)를 저장. 라벨은 클라이언트가 (앱은 i18n `prefix.*`)
 - 목록 **3곳 동기화**: `server/constants/boards.js` `BOARD_PREFIXES` ↔ `src/constants/boards.js` ↔
   `web/src/lib/boards.ts` — 앱·웹 테스트가 서버 목록과 비교해서 지킨다
 - 서버는 보드에 없는 값을 **거부하지 않고 ''로 버린다** (`normalizePrefix`) — 구버전 앱이 글쓰기 실패하지 않게
 - `want: true`(삽니다·구해요 등)는 "판매중" 배지를 숨긴다 (`getTradeBadge` / `tradeBadge`). 완료 배지는 유지
-- 게시판 묶음 `BOARD_GROUPS`는 앱·웹 두 곳 (목록에 없는 보드는 기타로 자동 배치)
+- 게시판 묶음(소통·사고팔고·집·일자리·정보)은 2026-11 유저 요청으로 **되돌림** — 앱·웹 모두 한 목록
 - 사진 없는 글: 앱은 보드 Ionicons 타일, 웹은 보드 이모지 타일 (앱은 텍스트 이모지 금지 규칙 때문)
 
 ### 9. 거래 상태 게시판 (TRADE_BOARD_SLUGS)
