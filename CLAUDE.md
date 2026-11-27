@@ -486,7 +486,9 @@ cd web && nvm use && npm test   # 웹 (Node 내장 러너, 43 tests)
 - 출발지·스키장은 **slug로 저장** — 3곳 동기화: `server/constants/rides.js` ↔ `src/constants/rides.js` ↔
   `web/src/lib/rides.ts`. 앱·웹 테스트가 서버 목록과 비교해서 지킨다. 라벨(한/영)은 클라이언트에만
 - **시간 협의(flexible) 글은 그날 정오로 저장** — 서버가 flexible 글은 12시간 유예를 줘서 그날 내내 목록에 남긴다
-- 날짜 선택은 **월 달력** (앱 `RideCalendar.js`, 웹 `RideCalendar.tsx`) — 경로·역할 조건의 다가오는 글을 한 번에 받아
+- 날짜 선택은 **"날짜 선택" 버튼 → 월 달력 팝업** (2026-11 유저 요청: 달력을 항상 펼쳐두지 말 것).
+  앱은 바텀시트 Modal, 웹은 `<details>` 팝오버(JS 없음, 월 이동 링크에 `cal=1`을 붙여 열린 상태 유지).
+  달력 컴포넌트는 앱 `RideCalendar.js`, 웹 `RideCalendar.tsx` — 경로·역할 조건의 다가오는 글을 한 번에 받아
   날짜별 점(dot)과 날짜 필터를 **클라이언트에서** 같이 계산한다 (API 페이지 50개 안이라는 전제 — 모임 하나 규모).
   API의 `after`/`before` ISO 범위 파라미터는 남아 있다 (서버는 시간대를 모른다).
   ⚠️ **웹은 Vercel(UTC)에서 렌더하므로 반드시 `America/Toronto`로 변환** (`torontoInstant`/`torontoDateKey`).

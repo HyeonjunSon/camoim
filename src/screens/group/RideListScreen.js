@@ -1,7 +1,7 @@
 // Ski carpool board for one group — upcoming trips with route / day / role filters.
 // Reached from GroupDetailScreen when the group has features: ['rideshare'].
 import { useState, useCallback, useEffect } from 'react';
-import { View, FlatList, TouchableOpacity, RefreshControl, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, FlatList, TouchableOpacity, RefreshControl, ActivityIndicator, StyleSheet, Modal } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -66,7 +66,7 @@ export default function RideListScreen({ route, navigation }) {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [day, setDay] = useState(null); // Date (start of day) or null
-  const [sheet, setSheet] = useState(null); // 'from' | 'to' | null
+  const [sheet, setSheet] = useState(null); // 'from' | 'to' | 'date' | null
   const [rides, setRides] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -132,14 +132,21 @@ export default function RideListScreen({ route, navigation }) {
         ))}
       </View>
 
-      <View style={styles.divider} />
-      <RideCalendar
-        selected={day}
-        onSelect={setDay}
-        counts={counts}
-        lang={lang}
-        labels={{ prev: t('ride.prevMonth'), next: t('ride.nextMonth'), thisMonth: t('ride.thisMonth'), anyDay: t('ride.anyDay') }}
-      />
+      {/* Date — a button; the calendar only opens when asked for */}
+      <View style={styles.dateRow}>
+        <TouchableOpacity style={[styles.dateBtn, !!day && styles.dateBtnOn]} onPress={() => setSheet('date')} activeOpacity={0.8} testID="ride-date">
+          <Ionicons name="calendar-outline" size={17} color={day ? colors.primary : colors.textSecondary} />
+          <Text style={[styles.dateText, day ? { color: colors.primary } : styles.placeholder]} numberOfLines={1}>
+            {day ? dayText(day, lang) : t('ride.pickDay')}
+          </Text>
+          <Ionicons name="chevron-down" size={15} color={day ? colors.primary : colors.textSecondary} />
+        </TouchableOpacity>
+        {!!day && (
+          <TouchableOpacity style={styles.dateClear} onPress={() => setDay(null)} hitSlop={8} accessibilityLabel={t('ride.anyDay')}>
+            <Ionicons name="close" size={16} color={colors.textSecondary} />
+          </TouchableOpacity>
+        )}
+      </View>
 
       {!!anyFilter && (
         <TouchableOpacity onPress={() => { setRole(''); setFrom(''); setTo(''); setDay(null); }} style={styles.reset}>
@@ -193,6 +200,27 @@ export default function RideListScreen({ route, navigation }) {
         <Ionicons name="add" size={28} color={colors.white} />
       </TouchableOpacity>
 
+      <Modal visible={sheet === 'date'} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
+        <View style={styles.sheetOverlay}>
+          <TouchableOpacity style={styles.sheetBackdrop} activeOpacity={1} onPress={() => setSheet(null)} />
+          <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
+            <View style={styles.sheetHead}>
+              <Text style={styles.sheetTitle}>{t('ride.pickDay')}</Text>
+              <TouchableOpacity onPress={() => setSheet(null)} hitSlop={10}>
+                <Ionicons name="close" size={22} color={colors.text} />
+              </TouchableOpacity>
+            </View>
+            <RideCalendar
+              selected={day}
+              onSelect={(d) => { setDay(d); setSheet(null); }}
+              counts={counts}
+              lang={lang}
+              labels={{ prev: t('ride.prevMonth'), next: t('ride.nextMonth'), thisMonth: t('ride.thisMonth'), anyDay: t('ride.anyDay') }}
+            />
+          </View>
+        </View>
+      </Modal>
+
       <RideOptionSheet
         visible={sheet === 'from'} title={t('ride.from')} groups={areaGroups} value={from}
         anyLabel={t('ride.anyFrom')} onSelect={setFrom} onClose={() => setSheet(null)}
@@ -222,7 +250,20 @@ const createStyles = (colors) => StyleSheet.create({
   segItemActive: { backgroundColor: colors.surface, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   segText: { fontSize: 13, fontWeight: '600', color: colors.textSecondary },
   segTextActive: { color: colors.text, fontWeight: '800' },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
+  dateRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  dateBtn: {
+    flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8,
+    paddingHorizontal: 12, paddingVertical: 12, borderRadius: 10, backgroundColor: colors.inputBg,
+    borderWidth: 1, borderColor: 'transparent',
+  },
+  dateBtnOn: { backgroundColor: colors.primary + '12', borderColor: colors.primary + '55' },
+  dateText: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.text },
+  dateClear: { width: 40, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.inputBg },
+  sheetOverlay: { flex: 1, justifyContent: 'flex-end' },
+  sheetBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.4)' },
+  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 16, paddingHorizontal: 16 },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, paddingHorizontal: 4 },
+  sheetTitle: { fontSize: 17, fontWeight: '800', color: colors.text },
   listTitle: { fontSize: 14, fontWeight: '800', color: colors.text, marginHorizontal: 18, marginBottom: 10 },
   reset: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end' },
   resetText: { fontSize: 12, color: colors.textSecondary, fontWeight: '600' },
