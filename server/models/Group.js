@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { GROUP_FEATURES } = require('../constants/rides');
 
 // community: social links plus a notice the group owner curates (same pattern as the school community card)
 const communitySchema = new mongoose.Schema({
@@ -51,6 +52,10 @@ const groupSchema = new mongoose.Schema({
 
   // Social/notice card curated by the owner (or a co-owner)
   community: { type: communitySchema, default: () => ({}) },
+
+  // Extra boards an admin switched on for this group (e.g. 'rideshare' = ski carpool).
+  // Set by server/scripts/setGroupFeature.js — there is no UI toggle.
+  features: { type: [{ type: String, enum: GROUP_FEATURES }], default: [] },
 }, { timestamps: true });
 
 groupSchema.index({ status: 1, category: 1, createdAt: -1 });

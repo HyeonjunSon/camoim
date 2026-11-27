@@ -127,6 +127,22 @@ export default async function GroupDetailPage({ params }: Props) {
                   <GroupJoinButton group={group} signedIn={!!user} />
                 </div>
 
+                {isMember && (group.features ?? []).includes('rideshare') ? (
+                  <Link
+                    href={`/groups/${group.id}/rides`}
+                    className="mt-4 flex items-center gap-3 rounded-card border border-brand-strong/30 bg-brand-tint px-4 py-3.5 text-ink hover:border-brand-strong"
+                  >
+                    <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-strong text-lg text-white">
+                      🚗
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[15px] font-bold">{all.ride.entry}</span>
+                      <span className="block text-[13px] text-muted">{all.ride.entryHint}</span>
+                    </span>
+                    <span aria-hidden className="text-muted">›</span>
+                  </Link>
+                ) : null}
+
                 {isMember ? (
                   <div className="mt-4 flex flex-wrap gap-2 border-t border-line-faint pt-4">
                     <Link

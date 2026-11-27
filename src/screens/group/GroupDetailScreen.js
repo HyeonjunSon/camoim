@@ -346,6 +346,26 @@ export default function GroupDetailScreen({ route, navigation }) {
         </TouchableOpacity>
       )}
 
+      {/* Ski carpool board — only on groups an admin switched the 'rideshare' feature on for */}
+      {isMember && (group.features || []).includes('rideshare') && (
+        <TouchableOpacity
+          style={styles.rideEntry}
+          onPress={() => navigation.navigate('RideList', { groupId, groupName: group.name })}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          testID="group-rides"
+        >
+          <View style={styles.rideIcon}>
+            <Ionicons name="car-sport" size={20} color={colors.white} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.rideTitle}>{t('ride.entry')}</Text>
+            <Text style={styles.rideHint}>{t('ride.entryHint')}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+        </TouchableOpacity>
+      )}
+
       {/* Group community card — social links and notices curated by the owner or a co-owner */}
       {isMember && (() => {
         const c = group.community || {};
@@ -638,6 +658,17 @@ const createStyles = (colors) => StyleSheet.create({
     backgroundColor: colors.surface, paddingHorizontal: 18, paddingVertical: 16, marginBottom: 12,
   },
   linkText: { fontSize: 14, fontWeight: '600', color: colors.text },
+  rideEntry: {
+    flexDirection: 'row', alignItems: 'center', gap: 12,
+    marginHorizontal: 16, marginBottom: 12, padding: 14, borderRadius: 16,
+    backgroundColor: colors.primary + '12', borderWidth: 1, borderColor: colors.primary + '40',
+  },
+  rideIcon: {
+    width: 40, height: 40, borderRadius: 12, backgroundColor: colors.primary,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  rideTitle: { fontSize: 15, fontWeight: '800', color: colors.text },
+  rideHint: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
   linkCount: { fontSize: 13, color: colors.textSecondary, fontWeight: '600' },
 
   sheetActionRow: {

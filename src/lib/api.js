@@ -429,6 +429,18 @@ export const deleteDraft = (id) => request('DELETE', `/drafts/${id}`);
 export const getGroupPosts = (groupId, { page = 1, limit = 20 } = {}) =>
   request('GET', `/groups/${groupId}/posts?page=${page}&limit=${limit}`);
 export const getGroupChat = (groupId) => request('GET', `/groups/${groupId}/chat`);
+
+// Ski carpool board inside a group (only groups with features: ['rideshare'])
+export const getRides = (groupId, query = {}) => {
+  const params = new URLSearchParams({ limit: '50', ...query });
+  return request('GET', `/groups/${groupId}/rides?${params.toString()}`);
+};
+export const getRide = (groupId, rideId) => request('GET', `/groups/${groupId}/rides/${rideId}`);
+export const createRide = (groupId, data) => request('POST', `/groups/${groupId}/rides`, data);
+export const updateRide = (groupId, rideId, data) => request('PUT', `/groups/${groupId}/rides/${rideId}`, data);
+export const setRideStatus = (groupId, rideId, status) =>
+  request('PUT', `/groups/${groupId}/rides/${rideId}/status`, { status });
+export const deleteRide = (groupId, rideId) => request('DELETE', `/groups/${groupId}/rides/${rideId}`);
 export const getSchoolChat = () => request('GET', '/universities/chat');
 export const getSchoolMemberCount = () => request('GET', '/universities/members/count');
 export const getSchoolCommunity = () => request('GET', '/universities/community');

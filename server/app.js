@@ -17,6 +17,7 @@ const chatRoutes = require('./routes/chats');
 const noticeRoutes = require('./routes/notices');
 const inquiryRoutes = require('./routes/inquiries');
 const groupRoutes = require('./routes/groups');
+const rideRoutes = require('./routes/rides');
 const statsRoutes = require('./routes/stats');
 const universityRoutes = require('./routes/universities');
 const businessRoutes = require('./routes/businesses');
@@ -51,6 +52,8 @@ app.use('/api/reports', reportRoutes);
 app.use('/api/chats', chatRoutes);
 app.use('/api/notices', noticeRoutes);
 app.use('/api/inquiries', inquiryRoutes);
+// Mounted before the groups router so /:groupId/rides is not swallowed by /:id handlers
+app.use('/api/groups/:groupId/rides', rideRoutes);
 app.use('/api/groups', groupRoutes);
 app.use('/api/stats', statsRoutes);
 app.use('/api/universities', universityRoutes);

@@ -207,10 +207,10 @@ DECISIONS.md의 트레이드오프는 사실과 어긋나면 역효과가 난다
 ## 🧪 테스트 & CI
 
 ```bash
-npm test             # 클라이언트 Jest (102 tests)
-npm run test:server  # 서버 Jest — 유닛 + 통합 (136 tests)
+npm test             # 클라이언트 Jest (109 tests)
+npm run test:server  # 서버 Jest — 유닛 + 통합 (161 tests)
 npm run test:all     # 둘 다
-cd web && nvm use && npm test   # 웹 (Node 내장 러너, 35 tests)
+cd web && nvm use && npm test   # 웹 (Node 내장 러너, 42 tests)
 ```
 
 - 상세: [docs/TESTING.md](docs/TESTING.md), E2E: [.maestro/README.md](.maestro/README.md)
@@ -357,6 +357,8 @@ cd web && nvm use && npm test   # 웹 (Node 내장 러너, 35 tests)
   - 웹은 `/api/socket-ticket` BFF 핸들러로만 받는다. 범용 프록시에선 차단
   - **`auth`를 콜백으로 넘길 것** (`web/src/lib/socket.ts`) — socket.io가 재연결마다 호출하므로
     객체로 넘기면 30분 뒤 재연결 때 만료된 티켓을 재전송해서 영구 실패한다
+- **헤더 nav는 홈·게시판·모임·지도·채팅 5개** — 모임 페이지는 예전부터 있었는데 nav에 링크가 없어서
+  검색으로만 들어갈 수 있었다 (2026-11 추가)
 - **헤더 뱃지(알림·채팅)는 클라이언트에서 가져온다** (`HeaderBadges.tsx`) — 헤더는 모든 페이지에 있고,
   서버 컴포넌트에서 fetch하면 그 페이지 await가 끝난 뒤에야 도는 **직렬 왕복**이 매 페이지에 붙는다
 - **`data` 옆에 형제 필드를 주는 엔드포인트가 있다** — 채팅 메시지는 `{ data, kind, group, school, otherLeft }`.
@@ -472,6 +474,26 @@ cd web && nvm use && npm test   # 웹 (Node 내장 러너, 35 tests)
 - 그룹 채팅: `ChatRoom.kind='group'` — 멤버십이 ChatRoom.participants와 자동 동기화
 - 그룹 게시판: `Post.groupId` 있으면 모임 글, `Post.boardId`/`groupId` 둘 중 하나 필수 (pre-validate)
 - 그룹장/부그룹장 권한: 회원 글 삭제 + pin, 멤버 추방/차단, 부그룹장 임명, 그룹장 양도
+
+### 스키 카풀 (Group.features + Ride, 2026-11)
+- **모임 단위 기능** — `Group.features`에 `'rideshare'`가 있는 모임에만 카풀 게시판이 생긴다 (토론토 스키모임 전용).
+  UI 토글은 **없다**. 켜고 끄는 건 스크립트로만:
+  `cd server && node scripts/setGroupFeature.js --find 스키` → `node scripts/setGroupFeature.js <groupId> rideshare [--off]`
+- 모델 `server/models/Ride.js` (Post와 분리 — 경로·날짜·좌석으로 필터하는 구조화 데이터),
+  라우트 `server/routes/rides.js` → `/api/groups/:groupId/rides` (**groups 라우터보다 먼저 마운트**)
+- 권한: 활성 멤버(+admin)만 조회·작성. 수정은 작성자만, 상태변경·삭제는 작성자·그룹장·부그룹장·admin.
+  모임 탈퇴/추방 시 그 사람 글은 `closed`로 (`closeRidesOf`). 차단 유저 글은 목록에서 숨김
+- 출발지·스키장은 **slug로 저장** — 3곳 동기화: `server/constants/rides.js` ↔ `src/constants/rides.js` ↔
+  `web/src/lib/rides.ts`. 앱·웹 테스트가 서버 목록과 비교해서 지킨다. 라벨(한/영)은 클라이언트에만
+- **시간 협의(flexible) 글은 그날 정오로 저장** — 서버가 flexible 글은 12시간 유예를 줘서 그날 내내 목록에 남긴다
+- 날짜 필터는 클라이언트가 `after`/`before` ISO 범위로 보낸다 (서버는 시간대를 모른다).
+  ⚠️ **웹은 Vercel(UTC)에서 렌더하므로 반드시 `America/Toronto`로 변환** (`torontoInstant`/`torontoDateKey`).
+  앱은 기기 시간대 사용
+- 연락은 연락처 필드 없이 **1:1 DM** (`startChat`) — 기존 DM 요청·차단 흐름 그대로
+- 앱 날짜/시간 선택은 칩 행 (네이티브 picker 없음 → OTA 가능). 앱 진입점: 모임 상세의 "스키 카풀" 카드
+- 웹: `/groups/[id]/rides`, `/rides/new`, `/rides/[rideId]`, `/rides/[rideId]/edit` — `proxy.ts`가 로그인 게이트,
+  `lib/rideGroup.ts`가 기능 없음 404 / 비멤버는 모임 페이지로 redirect
+- 한계: 카풀 글 단독 신고 불가 (`Report.targetType`에 ride 없음 → 유저 신고 + 관리자 삭제로 대응)
 
 ### 학교 동아리 (Group.university 필드)
 - 비어있으면 일반 모임, 값 있으면 학교 한정

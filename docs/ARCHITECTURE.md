@@ -268,7 +268,7 @@ against the server's own list. Terms and privacy text are imported straight from
 
 ## Data model
 
-29 collections. The ones that carry the domain:
+30 collections. The ones that carry the domain:
 
 ```mermaid
 erDiagram
@@ -281,6 +281,7 @@ erDiagram
     Group ||--o{ GroupMembership : has
     Group ||--o{ Post : "has board"
     Group ||--|| ChatRoom : "has group chat"
+    Group ||--o{ Ride : "has carpool board"
     University ||--o{ Board : "has school boards"
     University ||--|| ChatRoom : "has lounge"
     University }o--|| User : "leaderUserId"
@@ -296,6 +297,14 @@ neither `boardId` nor `groupId` set, and the write paths only ever set one. This
 boards reuse the entire post, comment, like, bookmark, and report stack rather than growing a
 parallel one. (The hook enforces *at least* one rather than *exactly* one — tightening that is
 on the list.)
+
+**Carpool trips are not posts.** A group with `features: ['rideshare']` (switched on by an
+operator script, not a UI toggle) gets a ski carpool board backed by its own `Ride` collection:
+route, departure, seats and price are fields people filter on, not prose. Origins and resorts
+are stored as slugs and the list of them lives in `server/constants/rides.js`, which the app and
+web test suites compare their own copies against. Times are instants; the web formats them in
+`America/Toronto` explicitly because it renders on UTC servers, and the list query takes an
+`after`/`before` range from the client so the API never needs to know the viewer's time zone.
 
 **`University` is the single source of truth for schools.** `name` is the join key used by
 `User.university`, `Board.university`, and `ChatRoom.university` — deliberately a string, not
@@ -474,6 +483,9 @@ Written down because pretending they don't exist is worse than owning them.
 - **Search isn't scoped to the viewer.** `GET /api/search` returns school-board and group
   posts to anyone. The web filters them out server-side before rendering; the app has the same
   exposure, and the real fix belongs in the API.
+- **Carpool trips can't be reported on their own.** `Report.targetType` has no `ride`; a
+  member reports the author as a user, and group owners/managers can delete any trip. Fine for
+  one members-only group, not for an open board.
 - **The web adds a hop.** Every web request goes browser → Vercel → Railway → Atlas, on top of
   the cross-region database cost above. Server rendering and a header that loads its badges
   client-side keep that to one serial API call per page where possible.

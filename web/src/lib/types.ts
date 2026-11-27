@@ -414,6 +414,8 @@ export type GroupDetail = {
   myMembership: GroupMembershipInfo | null;
   community: CommunityLinks;
   canEditCommunity: boolean;
+  /** Extra boards switched on for this group — 'rideshare' = ski carpool */
+  features?: string[];
 };
 
 export type CommunityLinks = {

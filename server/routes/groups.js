@@ -13,6 +13,7 @@ const Notification = require('../models/Notification');
 const ChatRoom = require('../models/ChatRoom');
 const Message = require('../models/Message');
 const { requireAuth, optionalAuth } = require('../middleware/auth');
+const { closeRidesOf } = require('./rides');
 
 const router = express.Router();
 
@@ -238,6 +239,7 @@ router.get('/:id', optionalAuth, async (req, res) => {
         myMembership,
         community: group.community || { instagram: '', kakaoOpen: '', discord: '', homepage: '', notice: '' },
         canEditCommunity,
+        features: group.features || [],
       },
     });
   } catch (err) {
@@ -457,6 +459,8 @@ router.delete('/:id/leave', requireAuth, async (req, res) => {
         { $pull: { participants: req.user.id } }
       ).catch(() => {});
     }
+    // A former member's carpool posts should not stay listed in the group
+    await closeRidesOf(group._id, req.user.id);
     res.json({ success: true, data: { message: '모임에서 나갔어요.' } });
   } catch (err) {
     console.error('[api]', req.method, req.originalUrl, err);
@@ -625,6 +629,7 @@ router.delete('/:id/members/:userId', requireAuth, async (req, res) => {
         { $pull: { participants: req.params.userId } }
       ).catch(() => {});
     }
+    await closeRidesOf(group._id, req.params.userId);
 
     // Notify the removed member
     try {

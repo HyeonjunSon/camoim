@@ -53,7 +53,9 @@ export function proxy(req: NextRequest) {
     pathname === '/businesses/new' ||
     pathname === '/groups/new' ||
     /^\/stays\/[^/]+\/edit$/.test(pathname) ||
-    /^\/groups\/[^/]+\/(edit|members)$/.test(pathname);
+    /^\/groups\/[^/]+\/(edit|members)$/.test(pathname) ||
+    // The ski carpool board is members-only
+    /^\/groups\/[^/]+\/rides(\/|$)/.test(pathname);
 
   if (!needsAuth) return NextResponse.next();
   if (req.cookies.has(SESSION_COOKIE)) return NextResponse.next();
