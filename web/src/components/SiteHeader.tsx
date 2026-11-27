@@ -21,6 +21,7 @@ import { useMessages } from '@/lib/i18n/client';
 const NAV = [
   { href: '/', key: 'home', match: (p: string) => p === '/' },
   { href: '/boards', key: 'boards', match: (p: string) => p.startsWith('/boards') || p.startsWith('/posts') },
+  { href: '/groups', key: 'groups', match: (p: string) => p.startsWith('/groups') },
   { href: '/map', key: 'map', match: (p: string) => p.startsWith('/map') || p.startsWith('/businesses') || p.startsWith('/stays') },
   { href: '/chat', key: 'chat', match: (p: string) => p.startsWith('/chat') },
 ] as const;
