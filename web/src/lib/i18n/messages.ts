@@ -663,6 +663,11 @@ const ko = {
     back: '목록으로',
   },
   community: {
+    extraLinks: '추가 링크 (최대 3개)',
+    extraLinksHint: '티켓 문의방, 신청 폼처럼 위 칸에 없는 링크를 이름을 붙여 걸 수 있어요.',
+    extraLabel: '링크 이름',
+    extraLabelPh: '예: 🎟️ 스키 티켓 할인',
+    extraUrl: '링크 주소',
     instagram: '인스타그램',
     instagramHint: '@아이디만 적어도 돼요. 저장할 때 전체 주소로 정리돼요.',
     kakaoOpen: '카카오 오픈채팅',
@@ -1488,6 +1493,11 @@ const en: Messages = {
     back: 'Back to list',
   },
   community: {
+    extraLinks: 'More links (up to 3)',
+    extraLinksHint: 'Add links the fields above do not cover — a ticket chat, a sign-up form — with your own name.',
+    extraLabel: 'Link name',
+    extraLabelPh: 'e.g. 🎟️ Ski ticket deals',
+    extraUrl: 'Link URL',
     instagram: 'Instagram',
     instagramHint: "Just the @handle is fine. It's turned into a full link when saved.",
     kakaoOpen: 'Kakao Open Chat',

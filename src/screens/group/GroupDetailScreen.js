@@ -374,6 +374,8 @@ export default function GroupDetailScreen({ route, navigation }) {
           c.kakaoOpen && { kind: 'kakaoOpen', icon: 'chatbubble-ellipses', color: '#FAE100', label: '카톡 오픈채팅', url: c.kakaoOpen },
           c.discord && { kind: 'discord', icon: 'logo-discord', color: '#5865F2', label: 'Discord', url: c.discord },
           c.homepage && { kind: 'homepage', icon: 'globe', color: colors.primary, label: '홈페이지', url: c.homepage },
+          // Custom links the owner named themselves (e.g. a separate ticket chat)
+          ...(c.extraLinks || []).map((l, i) => ({ kind: `extra-${i}`, icon: 'link', color: colors.primary, label: l.label, url: l.url })),
         ].filter(Boolean);
         const hasAny = links.length > 0 || !!c.notice;
         if (!hasAny && !group.canEditCommunity) return null;

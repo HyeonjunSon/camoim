@@ -32,6 +32,9 @@ export default function GroupCommunityEditScreen({ navigation, route }) {
   const styles = createStyles(colors);
 
   const [form, setForm] = useState({ instagram: '', kakaoOpen: '', discord: '', homepage: '', notice: '' });
+  // Custom links — always three rows to fill in; empty ones are dropped on save (and by the server)
+  const [extra, setExtra] = useState([{ label: '', url: '' }, { label: '', url: '' }, { label: '', url: '' }]);
+  const setExtraRow = (i, key, value) => setExtra((rows) => rows.map((r, j) => (j === i ? { ...r, [key]: value } : r)));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [canEdit, setCanEdit] = useState(false);
@@ -54,6 +57,9 @@ export default function GroupCommunityEditScreen({ navigation, route }) {
             homepage: c.homepage || '',
             notice: c.notice || '',
           });
+          const rows = (c.extraLinks || []).slice(0, 3).map((l) => ({ label: l.label || '', url: l.url || '' }));
+          while (rows.length < 3) rows.push({ label: '', url: '' });
+          setExtra(rows);
         }
       } catch {} finally {
         setLoading(false);
@@ -65,7 +71,8 @@ export default function GroupCommunityEditScreen({ navigation, route }) {
     if (!canEdit) return;
     setSaving(true);
     try {
-      const res = await updateGroupCommunity(groupId, form);
+      const extraLinks = extra.filter((r) => r.label.trim() && r.url.trim());
+      const res = await updateGroupCommunity(groupId, { ...form, extraLinks });
       if (res.success) {
         navigation.goBack();
       } else {
@@ -144,6 +151,31 @@ export default function GroupCommunityEditScreen({ navigation, route }) {
               />
             </View>
           ))}
+
+          <Text style={styles.sectionLabel}>{t('community.extraLinks')}</Text>
+          <Text style={styles.hint}>{t('community.extraLinksHint')}</Text>
+          {extra.map((row, i) => (
+            <View key={i} style={styles.extraRow}>
+              <TextInput
+                style={[styles.input, styles.extraLabel]}
+                value={row.label}
+                onChangeText={(v) => setExtraRow(i, 'label', v)}
+                placeholder={i === 0 ? t('community.extraLabelPh') : t('community.extraLabel')}
+                placeholderTextColor={colors.textSecondary}
+                maxLength={20}
+              />
+              <TextInput
+                style={[styles.input, { flex: 1 }]}
+                value={row.url}
+                onChangeText={(v) => setExtraRow(i, 'url', v)}
+                placeholder={t('community.extraUrl')}
+                placeholderTextColor={colors.textSecondary}
+                autoCapitalize="none"
+                keyboardType="url"
+                maxLength={300}
+              />
+            </View>
+          ))}
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
@@ -171,4 +203,6 @@ const createStyles = (colors) => StyleSheet.create({
     borderColor: colors.border,
   },
   inputMulti: { minHeight: 80, textAlignVertical: 'top' },
+  extraRow: { flexDirection: 'row', gap: 8, marginBottom: 10 },
+  extraLabel: { width: '38%' },
 });

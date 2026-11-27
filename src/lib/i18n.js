@@ -198,6 +198,8 @@ export const TRANSLATIONS = {
       instagram: 'Instagram', kakaoOpen: '카톡 오픈채팅', discord: 'Discord', homepage: '홈페이지',
       notice: '공지 한 줄', noticePh: '정모 일정·중요 안내 등 한 줄로 적어주세요',
       linksLabel: '소셜·링크',
+      extraLinks: '추가 링크 (최대 3개)', extraLinksHint: '티켓 문의방, 신청 폼처럼 위 칸에 없는 링크를 이름을 붙여 걸 수 있어요.',
+      extraLabel: '링크 이름', extraLabelPh: '예: 🎟️ 스키 티켓 할인', extraUrl: 'https://...',
     },
     schoolMembers: {
       title: '인증 회원', searchPh: '닉네임 검색', me: '나',
@@ -1151,6 +1153,8 @@ export const TRANSLATIONS = {
       instagram: 'Instagram', kakaoOpen: 'Kakao Open Chat', discord: 'Discord', homepage: 'Homepage',
       notice: 'One-line notice', noticePh: 'Meetup schedule, important update, etc.',
       linksLabel: 'Social · Links',
+      extraLinks: 'More links (up to 3)', extraLinksHint: 'Add links the fields above do not cover — a ticket chat, a sign-up form — with your own name.',
+      extraLabel: 'Link name', extraLabelPh: 'e.g. 🎟️ Ski ticket deals', extraUrl: 'https://...',
     },
     schoolMembers: {
       title: 'Verified members', searchPh: 'Search nickname', me: 'You',

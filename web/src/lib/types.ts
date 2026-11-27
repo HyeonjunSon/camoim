@@ -426,6 +426,8 @@ export type CommunityLinks = {
   discord: string;
   homepage: string;
   notice: string;
+  /** Groups only: up to 3 custom links with their own label */
+  extraLinks?: { label: string; url: string }[];
 };
 
 /**

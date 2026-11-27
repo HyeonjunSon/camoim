@@ -26,7 +26,8 @@ export default async function CommunityCard({
   title?: string;
 }) {
   const links = FIELDS.filter((f) => community[f.key]);
-  const hasAnything = links.length > 0 || !!community.notice;
+  const extra = community.extraLinks ?? [];
+  const hasAnything = links.length > 0 || extra.length > 0 || !!community.notice;
 
   if (!hasAnything && !canEdit) return null;
   const c = (await getI18n()).m.community;
@@ -48,7 +49,7 @@ export default async function CommunityCard({
         </p>
       ) : null}
 
-      {links.length > 0 ? (
+      {links.length > 0 || extra.length > 0 ? (
         <ul className="mt-3 flex flex-col gap-1.5">
           {links.map((f) => (
             <li key={f.key}>
@@ -60,6 +61,22 @@ export default async function CommunityCard({
               >
                 <span aria-hidden>{f.icon}</span>
                 <span className="flex-1 truncate">{c[f.key]}</span>
+                <span aria-hidden className="text-muted">
+                  ›
+                </span>
+              </a>
+            </li>
+          ))}
+          {extra.map((l) => (
+            <li key={l.url}>
+              <a
+                href={l.url}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                className="flex items-center gap-2.5 rounded-control px-2.5 py-2 text-[14.5px] text-ink-2 hover:bg-field"
+              >
+                <span aria-hidden>🔗</span>
+                <span className="flex-1 truncate">{l.label}</span>
                 <span aria-hidden className="text-muted">
                   ›
                 </span>

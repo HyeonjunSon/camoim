@@ -14,6 +14,7 @@ const ChatRoom = require('../models/ChatRoom');
 const Message = require('../models/Message');
 const { requireAuth, optionalAuth } = require('../middleware/auth');
 const { closeRidesOf } = require('./rides');
+const { normalizeExtraLinks } = require('../utils/communityLinks');
 
 const router = express.Router();
 
@@ -237,7 +238,11 @@ router.get('/:id', optionalAuth, async (req, res) => {
         rejectReason: group.rejectReason || undefined,
         createdAt: group.createdAt,
         myMembership,
-        community: group.community || { instagram: '', kakaoOpen: '', discord: '', homepage: '', notice: '' },
+        community: {
+          instagram: '', kakaoOpen: '', discord: '', homepage: '', notice: '',
+          ...(group.community || {}),
+          extraLinks: group.community?.extraLinks || [],
+        },
         canEditCommunity,
         features: group.features || [],
       },
@@ -338,6 +343,9 @@ router.put('/:id/community', requireAuth, async (req, res) => {
         const normalized = normalizeCommunityField(f, req.body[f]);
         patch[`community.${f}`] = normalized.slice(0, f === 'notice' ? 500 : 300);
       }
+    }
+    if (req.body?.extraLinks !== undefined) {
+      patch['community.extraLinks'] = normalizeExtraLinks(req.body.extraLinks);
     }
     await Group.findByIdAndUpdate(group._id, { $set: patch });
     res.json({ success: true });

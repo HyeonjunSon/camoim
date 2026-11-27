@@ -208,7 +208,7 @@ DECISIONS.md의 트레이드오프는 사실과 어긋나면 역효과가 난다
 
 ```bash
 npm test             # 클라이언트 Jest (111 tests)
-npm run test:server  # 서버 Jest — 유닛 + 통합 (161 tests)
+npm run test:server  # 서버 Jest — 유닛 + 통합 (168 tests)
 npm run test:all     # 둘 다
 cd web && nvm use && npm test   # 웹 (Node 내장 러너, 43 tests)
 ```

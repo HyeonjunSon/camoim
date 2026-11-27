@@ -8,6 +8,14 @@ const communitySchema = new mongoose.Schema({
   discord:   { type: String, default: '', maxlength: 300 },
   homepage:  { type: String, default: '', maxlength: 300 },
   notice:    { type: String, default: '', maxlength: 500 },
+  // Up to 3 custom links with their own label (normalised by utils/communityLinks.js)
+  extraLinks: {
+    type: [new mongoose.Schema({
+      label: { type: String, maxlength: 20 },
+      url: { type: String, maxlength: 300 },
+    }, { _id: false })],
+    default: [],
+  },
 }, { _id: false });
 
 // User-created interest groups
