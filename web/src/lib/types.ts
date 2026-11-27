@@ -385,6 +385,8 @@ export type GroupSummary = {
   postCount: number;
   joinPolicy: 'open' | 'approval';
   createdAt: string;
+  /** 'rideshare' = has a ski carpool board */
+  features?: string[];
 };
 
 export type GroupMembershipInfo = {

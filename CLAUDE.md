@@ -207,10 +207,10 @@ DECISIONS.md의 트레이드오프는 사실과 어긋나면 역효과가 난다
 ## 🧪 테스트 & CI
 
 ```bash
-npm test             # 클라이언트 Jest (109 tests)
+npm test             # 클라이언트 Jest (111 tests)
 npm run test:server  # 서버 Jest — 유닛 + 통합 (161 tests)
 npm run test:all     # 둘 다
-cd web && nvm use && npm test   # 웹 (Node 내장 러너, 42 tests)
+cd web && nvm use && npm test   # 웹 (Node 내장 러너, 43 tests)
 ```
 
 - 상세: [docs/TESTING.md](docs/TESTING.md), E2E: [.maestro/README.md](.maestro/README.md)
@@ -486,7 +486,9 @@ cd web && nvm use && npm test   # 웹 (Node 내장 러너, 42 tests)
 - 출발지·스키장은 **slug로 저장** — 3곳 동기화: `server/constants/rides.js` ↔ `src/constants/rides.js` ↔
   `web/src/lib/rides.ts`. 앱·웹 테스트가 서버 목록과 비교해서 지킨다. 라벨(한/영)은 클라이언트에만
 - **시간 협의(flexible) 글은 그날 정오로 저장** — 서버가 flexible 글은 12시간 유예를 줘서 그날 내내 목록에 남긴다
-- 날짜 필터는 클라이언트가 `after`/`before` ISO 범위로 보낸다 (서버는 시간대를 모른다).
+- 날짜 선택은 **월 달력** (앱 `RideCalendar.js`, 웹 `RideCalendar.tsx`) — 경로·역할 조건의 다가오는 글을 한 번에 받아
+  날짜별 점(dot)과 날짜 필터를 **클라이언트에서** 같이 계산한다 (API 페이지 50개 안이라는 전제 — 모임 하나 규모).
+  API의 `after`/`before` ISO 범위 파라미터는 남아 있다 (서버는 시간대를 모른다).
   ⚠️ **웹은 Vercel(UTC)에서 렌더하므로 반드시 `America/Toronto`로 변환** (`torontoInstant`/`torontoDateKey`).
   앱은 기기 시간대 사용
 - 연락은 연락처 필드 없이 **1:1 DM** (`startChat`) — 기존 DM 요청·차단 흐름 그대로

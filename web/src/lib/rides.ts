@@ -163,3 +163,40 @@ export function rideApiQuery(f: { role?: string; from?: string; to?: string; day
   }
   return q.toString();
 }
+
+// ── Month calendar (Toronto calendar days as 'YYYY-MM-DD' keys) ──
+
+/** 'YYYY-MM' shifted by n months. */
+export function addMonths(monthKey: string, n: number): string {
+  const [y, mo] = monthKey.split('-').map(Number);
+  const x = new Date(Date.UTC(y, mo - 1 + n, 1));
+  return `${x.getUTCFullYear()}-${pad2(x.getUTCMonth() + 1)}`;
+}
+
+/** Weeks (Sun–Sat) of day keys for a month; null pads the first and last week. */
+export function monthGrid(monthKey: string): (string | null)[][] {
+  const [y, mo] = monthKey.split('-').map(Number);
+  const first = new Date(Date.UTC(y, mo - 1, 1)).getUTCDay();
+  const days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  const cells: (string | null)[] = Array(first).fill(null);
+  for (let d = 1; d <= days; d++) cells.push(`${monthKey}-${pad2(d)}`);
+  while (cells.length % 7) cells.push(null);
+  return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
+}
+
+export function monthTitle(monthKey: string, lang: Lang = 'ko'): string {
+  const [y, mo] = monthKey.split('-').map(Number);
+  return lang === 'en' ? `${MONTHS_EN[mo - 1]} ${y}` : `${y}년 ${mo}월`;
+}
+
+export const WEEKDAY_HEADERS = { ko: WEEKDAYS_KO, en: WEEKDAYS_EN.map((d) => d.slice(0, 2)) };
+
+/** Number of trips departing on each Toronto day. */
+export function countByDay(rides: Pick<Ride, 'departAt'>[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const r of rides) {
+    const k = torontoDateKey(r.departAt);
+    out[k] = (out[k] ?? 0) + 1;
+  }
+  return out;
+}

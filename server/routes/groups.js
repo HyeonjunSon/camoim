@@ -115,7 +115,7 @@ router.get('/', optionalAuth, async (req, res) => {
       .sort(sortObj)
       .skip(skip)
       .limit(limit)
-      .select('name description coverImage category city university ownerId memberCount postCount joinPolicy createdAt')
+      .select('name description coverImage category city university ownerId memberCount postCount joinPolicy features createdAt')
       .lean();
 
     res.json({ success: true, data: groups });

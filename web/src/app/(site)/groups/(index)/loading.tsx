@@ -7,9 +7,11 @@ export default function Loading() {
   return (
     <SkeletonPage>
       <SkeletonBlock className="h-10 w-24 rounded-control" />
-      <div className="mt-5 grid gap-4 sm:grid-cols-2">
-        <SkeletonBlock className="h-32" />
-        <SkeletonBlock className="h-32" />
+      <SkeletonBlock className="mt-6 h-[68px]" />
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <SkeletonBlock className="h-72" />
+        <SkeletonBlock className="h-72" />
+        <SkeletonBlock className="h-72" />
       </div>
     </SkeletonPage>
   );

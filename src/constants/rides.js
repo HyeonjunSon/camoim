@@ -128,3 +128,39 @@ export function rideQuery({ role, from, to, day } = {}) {
   }
   return q;
 }
+
+// ── Month calendar (device-local days) ──
+export function dayKey(date) {
+  const d = new Date(date);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+// Weeks (Sun–Sat) of Dates for the month containing `anchor`; null pads the edges
+export function monthMatrix(anchor) {
+  const a = new Date(anchor);
+  const y = a.getFullYear();
+  const m = a.getMonth();
+  const first = new Date(y, m, 1).getDay();
+  const days = new Date(y, m + 1, 0).getDate();
+  const cells = Array(first).fill(null);
+  for (let d = 1; d <= days; d++) cells.push(new Date(y, m, d));
+  while (cells.length % 7) cells.push(null);
+  return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
+}
+
+export function monthTitle(anchor, lang) {
+  const d = new Date(anchor);
+  return lang === 'en' ? `${MONTHS_EN[d.getMonth()]} ${d.getFullYear()}` : `${d.getFullYear()}년 ${d.getMonth() + 1}월`;
+}
+
+export const WEEKDAY_HEADERS = { ko: WEEKDAYS_KO, en: WEEKDAYS_EN.map((w) => w.slice(0, 2)) };
+
+// Trips per local day, for the calendar dots
+export function countByDay(rides) {
+  const out = {};
+  for (const r of rides) {
+    const k = dayKey(r.departAt);
+    out[k] = (out[k] || 0) + 1;
+  }
+  return out;
+}

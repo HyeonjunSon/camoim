@@ -24,3 +24,20 @@ export const GROUP_BOXES = [
   { key: 'all', label: '전체 모임', labelEn: 'All' },
   { key: 'mine', label: '내 모임', labelEn: 'Mine' },
 ] as const;
+
+/**
+ * Cover fallback per category — a soft gradient + emoji, so a group without a
+ * photo still reads as "something" instead of an empty grey box.
+ */
+export const GROUP_CATEGORY_LOOK: Record<string, { emoji: string; from: string; to: string }> = {
+  hobby: { emoji: '🎨', from: '#FDE68A', to: '#FCA5A5' },
+  study: { emoji: '📚', from: '#BFDBFE', to: '#C7D2FE' },
+  local: { emoji: '📍', from: '#BBF7D0', to: '#A7F3D0' },
+  job: { emoji: '💼', from: '#E9D5FF', to: '#C7D2FE' },
+  workinghol: { emoji: '✈️', from: '#BAE6FD', to: '#99F6E4' },
+  general: { emoji: '💬', from: '#E5E7EB', to: '#DDD6FE' },
+};
+
+export function groupCategoryLook(key: string | undefined) {
+  return GROUP_CATEGORY_LOOK[key ?? ''] ?? GROUP_CATEGORY_LOOK.general;
+}

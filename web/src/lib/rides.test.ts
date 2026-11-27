@@ -52,3 +52,20 @@ test('api query drops unknown filter values and turns a day into a range', () =>
   assert.equal(q.get('after'), '2026-12-19T05:00:00.000Z');
   assert.equal(q.get('before'), '2026-12-20T05:00:00.000Z');
 });
+
+test('month grid pads to whole Sunday-first weeks', async () => {
+  const { monthGrid, addMonths, monthTitle, countByDay } = await import('./rides.ts');
+  const dec = monthGrid('2026-12'); // Dec 1 2026 is a Tuesday
+  assert.deepEqual(dec[0].slice(0, 3), [null, null, '2026-12-01']);
+  assert.equal(dec.flat().filter(Boolean).length, 31);
+  assert.ok(dec.every((w) => w.length === 7));
+  assert.equal(addMonths('2026-12', 1), '2027-01');
+  assert.equal(addMonths('2027-01', -1), '2026-12');
+  assert.equal(monthTitle('2026-12'), '2026년 12월');
+  assert.equal(monthTitle('2026-12', 'en'), 'Dec 2026');
+  const counts = countByDay([
+    { departAt: torontoInstant('2026-12-19', '07:00').toISOString() },
+    { departAt: torontoInstant('2026-12-19', '23:30').toISOString() },
+  ]);
+  assert.deepEqual(counts, { '2026-12-19': 2 });
+});

@@ -1,7 +1,7 @@
 // Ski carpool board for one group — upcoming trips with route / day / role filters.
 // Reached from GroupDetailScreen when the group has features: ['rideshare'].
-import { useState, useCallback, useMemo, useEffect } from 'react';
-import { View, FlatList, ScrollView, TouchableOpacity, RefreshControl, ActivityIndicator, StyleSheet } from 'react-native';
+import { useState, useCallback, useEffect } from 'react';
+import { View, FlatList, TouchableOpacity, RefreshControl, ActivityIndicator, StyleSheet } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,12 +9,13 @@ import { Text } from '../../components/StyledText';
 import CustomHeader from '../../components/CustomHeader';
 import EmptyState from '../../components/EmptyState';
 import RideOptionSheet from '../../components/RideOptionSheet';
+import RideCalendar from '../../components/RideCalendar';
 import { useTheme } from '../../context/ThemeContext';
 import { useLang } from '../../context/LangContext';
 import { getRides } from '../../lib/api';
 import {
   RIDE_AREA_GROUPS, RIDE_RESORTS, RIDE_ROLE_COLORS, areaLabel, resortLabel,
-  rideWhenText, dayText, upcomingDays, rideQuery, startOfDay,
+  rideWhenText, dayText, rideQuery, countByDay, dayKey,
 } from '../../constants/rides';
 
 export function RideCard({ ride, onPress, colors, t, lang }) {
@@ -71,12 +72,12 @@ export default function RideListScreen({ route, navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
 
-  const days = useMemo(() => upcomingDays(30), []);
-  const dayKey = day ? day.getTime() : 0;
 
   const load = useCallback(async () => {
     try {
-      const res = await getRides(groupId, rideQuery({ role, from, to, day }));
+      // Every upcoming trip on this route in one request — the calendar dots and the
+      // day filter both come from it, so they can never disagree
+      const res = await getRides(groupId, rideQuery({ role, from, to }));
       if (res.success) { setRides(res.data?.rides || []); setError(''); }
       else setError(res.message || t('common.serverError'));
     } catch (e) {
@@ -86,11 +87,11 @@ export default function RideListScreen({ route, navigation }) {
       setRefreshing(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groupId, role, from, to, dayKey, t]);
+  }, [groupId, role, from, to, t]);
 
   // Reload on focus (coming back from the form/detail) and whenever a filter changes
   useFocusEffect(useCallback(() => { load(); }, [load]));
-  useEffect(() => { setLoading(true); }, [role, from, to, dayKey]);
+  useEffect(() => { setLoading(true); }, [role, from, to]);
 
   const areaGroups = RIDE_AREA_GROUPS.map((g) => ({
     key: g.key, label: lang === 'en' ? g.en : g.ko,
@@ -98,9 +99,11 @@ export default function RideListScreen({ route, navigation }) {
   }));
   const resortGroups = [{ key: 'all', options: RIDE_RESORTS.map((r) => ({ key: r.key, label: lang === 'en' ? r.en : r.ko })) }];
   const anyFilter = role || from || to || day;
-  const today = startOfDay(new Date()).getTime();
+  const counts = countByDay(rides);
+  const shown = day ? rides.filter((r) => dayKey(r.departAt) === dayKey(day)) : rides;
 
   const header = (
+    <View>
     <View style={styles.filters}>
       <View style={styles.routeRow}>
         <TouchableOpacity style={styles.select} onPress={() => setSheet('from')} activeOpacity={0.8}>
@@ -129,21 +132,14 @@ export default function RideListScreen({ route, navigation }) {
         ))}
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayRow}>
-        <TouchableOpacity style={[styles.dayChip, !day && styles.dayChipActive]} onPress={() => setDay(null)}>
-          <Text style={[styles.dayText, !day && styles.dayTextActive]}>{t('ride.anyDay')}</Text>
-        </TouchableOpacity>
-        {days.map((d) => {
-          const active = dayKey === d.getTime();
-          return (
-            <TouchableOpacity key={d.getTime()} style={[styles.dayChip, active && styles.dayChipActive]} onPress={() => setDay(d)}>
-              <Text style={[styles.dayText, active && styles.dayTextActive]}>
-                {d.getTime() === today ? t('ride.today') : dayText(d, lang)}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
+      <View style={styles.divider} />
+      <RideCalendar
+        selected={day}
+        onSelect={setDay}
+        counts={counts}
+        lang={lang}
+        labels={{ prev: t('ride.prevMonth'), next: t('ride.nextMonth'), thisMonth: t('ride.thisMonth'), anyDay: t('ride.anyDay') }}
+      />
 
       {!!anyFilter && (
         <TouchableOpacity onPress={() => { setRole(''); setFrom(''); setTo(''); setDay(null); }} style={styles.reset}>
@@ -152,13 +148,19 @@ export default function RideListScreen({ route, navigation }) {
         </TouchableOpacity>
       )}
     </View>
+    {!loading && (
+      <Text style={styles.listTitle}>
+        {day ? dayText(day, lang) : t('ride.upcoming')} · {shown.length}
+      </Text>
+    )}
+    </View>
   );
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <CustomHeader navigation={navigation} title={t('ride.title')} />
       <FlatList
-        data={loading ? [] : rides}
+        data={loading ? [] : shown}
         keyExtractor={(r) => String(r.id)}
         ListHeaderComponent={header}
         renderItem={({ item }) => (
@@ -220,11 +222,8 @@ const createStyles = (colors) => StyleSheet.create({
   segItemActive: { backgroundColor: colors.surface, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   segText: { fontSize: 13, fontWeight: '600', color: colors.textSecondary },
   segTextActive: { color: colors.text, fontWeight: '800' },
-  dayRow: { gap: 6 },
-  dayChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, backgroundColor: colors.inputBg },
-  dayChipActive: { backgroundColor: colors.primary },
-  dayText: { fontSize: 13, fontWeight: '600', color: colors.text },
-  dayTextActive: { color: colors.white },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
+  listTitle: { fontSize: 14, fontWeight: '800', color: colors.text, marginHorizontal: 18, marginBottom: 10 },
   reset: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end' },
   resetText: { fontSize: 12, color: colors.textSecondary, fontWeight: '600' },
   fab: {
