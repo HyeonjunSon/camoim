@@ -507,7 +507,7 @@ export default function HomeScreen({ navigation }) {
                 activeOpacity={0.85}
               >
                 <View style={styles.bannerIconBox}>
-                  <Ionicons name="megaphone" size={18} color={colors.white} />
+                  <Ionicons name="megaphone" size={16} color={colors.white} />
                 </View>
                 <View style={styles.bannerContent}>
                   <Text style={styles.bannerTitle} numberOfLines={1}>{item.title}</Text>
@@ -639,29 +639,29 @@ const createStyles = (colors) => StyleSheet.create({
   },
   bannerHeader: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    marginBottom: 10,
+    marginBottom: 8,
   },
   bannerHeaderText: { fontSize: 15, fontWeight: '700', color: colors.text },
   bannerCard: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.primary,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
     gap: 10,
   },
   bannerIconBox: {
-    width: 32, height: 32, borderRadius: 10,
+    width: 28, height: 28, borderRadius: 9,
     backgroundColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center', justifyContent: 'center',
   },
   bannerContent: { flex: 1 },
   bannerTitle: { fontSize: 14, fontWeight: '700', color: colors.white },
-  bannerSub: { fontSize: 11, color: colors.white + 'CC', marginTop: 2 },
+  bannerSub: { fontSize: 11, color: colors.white + 'CC', marginTop: 1 },
   bannerDots: {
     flexDirection: 'row', justifyContent: 'center',
-    gap: 5, marginTop: 8,
+    gap: 5, marginTop: 6,
   },
   bannerDot: {
     width: 6, height: 6, borderRadius: 3,
