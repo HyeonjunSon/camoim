@@ -1,4 +1,4 @@
-import { filterStays, moveInLimit, monthlyPrice } from '../stays';
+import { filterStays, moveInLimit, monthlyPrice, stayCityKey, stayCityCounts } from '../stays';
 
 const now = new Date(2027, 0, 15); // Jan 15 2027, local
 const s = (o) => ({ stayType: 'roomrent', price: 900, priceUnit: 'month', conditions: [], moveInDate: '', status: 'active', createdAt: '2027-01-01', ...o });
@@ -42,5 +42,24 @@ describe('filterStays', () => {
       s({ id: 3, createdAt: '2027-01-05' }),
     ];
     expect(filterStays(list, {}, now).map((x) => x.id)).toEqual([3, 2, 1]);
+  });
+});
+
+describe('city', () => {
+  const list = [
+    s({ id: 'a', city: 'Toronto' }),
+    s({ id: 'b', city: 'toronto' }),
+    s({ id: 'c', city: 'Vancouver' }),
+    s({ id: 'd', city: 'Toronto', status: 'closed' }),
+    s({ id: 'e', city: '' }),
+  ];
+  it('folds legacy lowercase cities into one key', () => {
+    expect(stayCityKey('toronto')).toBe('Toronto');
+    expect(stayCityKey(undefined)).toBe('');
+    expect(filterStays(list, { city: 'Toronto' }, now).map((x) => x.id)).toEqual(['a', 'b', 'd']);
+    expect(filterStays(list, {}, now)).toHaveLength(5);
+  });
+  it('counts open listings per city, busiest first', () => {
+    expect(stayCityCounts(list)).toEqual([{ city: 'Toronto', count: 2 }, { city: 'Vancouver', count: 1 }]);
   });
 });

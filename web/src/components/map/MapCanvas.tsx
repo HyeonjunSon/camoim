@@ -153,30 +153,34 @@ function LocateControl({ onLocated }: { onLocated: (p: LatLng) => void }) {
   }, [state]);
 
   return (
-    <MapControl position={ControlPosition.RIGHT_BOTTOM}>
-      <div className="mr-2.5 mb-2.5 flex items-center gap-2">
-        {state === 'denied' || state === 'failed' ? (
-          <span role="status" className="rounded-lg bg-ink/85 px-2.5 py-1.5 text-[12.5px] font-medium text-white shadow">
-            {state === 'denied' ? t.locateDenied : t.locateFailed}
-          </span>
-        ) : null}
+    // Top-right, as a labelled pill: a bare crosshair square next to the zoom buttons read
+    // as part of Google's chrome and people didn't find it. The bottom edge is the preview card's.
+    <MapControl position={ControlPosition.TOP_RIGHT}>
+      <div className="mr-3 mt-3 flex flex-col items-end gap-2">
         <button
           type="button"
           onClick={locate}
           disabled={state === 'busy'}
           aria-label={t.locateMe}
-          title={t.locateMe}
-          className="flex size-10 items-center justify-center rounded-[2px] bg-white text-[#666] shadow-[0_1px_4px_rgba(0,0,0,0.3)] hover:text-[#333] disabled:opacity-60"
+          className="flex h-10 items-center gap-1.5 rounded-full bg-white pl-2.5 pr-3.5 text-[14px] font-bold text-[#1A73E8] shadow-[0_2px_8px_rgba(0,0,0,0.25)] hover:bg-[#F1F6FE] active:scale-95 disabled:opacity-70"
         >
-          {state === 'busy' ? (
-            <span aria-hidden className="size-4 animate-spin rounded-full border-2 border-[#1A73E8] border-t-transparent" />
-          ) : (
-            <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v3M12 19v3M2 12h3M19 12h3" strokeLinecap="round" />
-            </svg>
-          )}
+          <span aria-hidden className="flex size-6 items-center justify-center rounded-full bg-[#1A73E8] text-white">
+            {state === 'busy' ? (
+              <span className="size-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+            ) : (
+              // Material "my_location": a filled dot inside a ring with four ticks
+              <svg viewBox="0 0 24 24" className="size-4" fill="currentColor">
+                <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm8.94 3A8.99 8.99 0 0 0 13 3.06V1h-2v2.06A8.99 8.99 0 0 0 3.06 11H1v2h2.06A8.99 8.99 0 0 0 11 20.94V23h2v-2.06A8.99 8.99 0 0 0 20.94 13H23v-2h-2.06ZM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z" />
+              </svg>
+            )}
+          </span>
+          {t.locateMe}
         </button>
+        {state === 'denied' || state === 'failed' ? (
+          <span role="status" className="max-w-56 rounded-lg bg-ink/85 px-2.5 py-1.5 text-[12.5px] font-medium text-white shadow">
+            {state === 'denied' ? t.locateDenied : t.locateFailed}
+          </span>
+        ) : null}
       </div>
     </MapControl>
   );

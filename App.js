@@ -10,7 +10,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar, setStatusBarStyle } from 'expo-status-bar';
 import { View, ActivityIndicator, AppState } from 'react-native';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useFonts } from 'expo-font';
 // The barrel ('@expo/vector-icons') bundles the fonts for all 19 icon sets — import Ionicons directly instead
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -21,7 +21,8 @@ import { SocketProvider } from './src/context/SocketContext';
 import RootNavigator from './src/navigation/RootNavigator';
 import AuthStack from './src/navigation/AuthStack';
 import { colors } from './src/constants/colors';
-import { registerForPushNotifications, addNotificationResponseListener, clearAppBadge } from './src/lib/notifications';
+import { registerForPushNotifications, addNotificationResponseListener, clearAppBadge, getLaunchNotification } from './src/lib/notifications';
+import { routeForPush } from './src/lib/pushRoute';
 import SystemStatusGate from './src/components/SystemStatusGate';
 import OnboardingScreen, { checkOnboardingDone } from './src/screens/onboarding/OnboardingScreen';
 import ErrorBoundary from './src/components/ErrorBoundary';
@@ -36,6 +37,8 @@ export const navigationRef = createNavigationContainerRef();
 function AppNavigator() {
   const { user, loading } = useAuth();
   const [onboardingDone, setOnboardingDone] = useState(null); // null=checking, true/false
+  // Push taps already acted on — the launch notification can also arrive through the listener
+  const handledPush = useRef(new Set());
 
   // OTA updates apply silently; only a new store version prompts, with a link to the store
   useOtaUpdate();
@@ -60,32 +63,22 @@ function AppNavigator() {
         }
       });
 
-      // Tapping a notification navigates to the matching screen
-      const sub = addNotificationResponseListener((data) => {
+      // Tapping a notification navigates to the matching screen (table in lib/pushRoute.js)
+      const open = (data, id, tries = 0) => {
         clearAppBadge(); // Clear the badge as soon as a notification is tapped
-        if (!navigationRef.isReady()) return;
-        if (data.noticeId) {
-          navigationRef.navigate('MyPage', {
-            screen: 'NoticeDetail',
-            params: { id: data.noticeId },
-          });
-        } else if (data.stayId) {
-          // Stay listing nudge ("still available?") or auto-close notice
-          navigationRef.navigate('Home', { screen: 'StayDetail', params: { id: data.stayId } });
-        } else if (data.postId) {
-          navigationRef.navigate('Home', {
-            screen: 'PostDetail',
-            params: { postId: data.postId },
-          });
-        } else if (data.roomId) {
-          // Chat notification — jump to that room on the chat tab
-          // The group/other details ChatRoom needs are fetched by the screen itself
-          navigationRef.navigate('Chat', {
-            screen: 'ChatRoom',
-            params: { roomId: data.roomId, kind: data.kind },
-          });
+        if (id && handledPush.current.has(id)) return;
+        const route = routeForPush(data);
+        if (!route) return;
+        // On a cold start the navigator mounts a moment after login — wait for it instead of dropping the tap
+        if (!navigationRef.isReady()) {
+          if (tries < 20) setTimeout(() => open(data, id, tries + 1), 250);
+          return;
         }
-      });
+        if (id) handledPush.current.add(id);
+        navigationRef.navigate(route.tab, { screen: route.screen, params: route.params, initial: false });
+      };
+      const sub = addNotificationResponseListener(open);
+      getLaunchNotification().then((n) => { if (n) open(n.data, n.id); });
       return () => {
         sub.remove();
         appStateSub.remove();

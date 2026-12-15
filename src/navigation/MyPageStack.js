@@ -5,6 +5,8 @@ import LikedPostsScreen from '../screens/mypage/LikedPostsScreen';
 import BookmarkedPostsScreen from '../screens/mypage/BookmarkedPostsScreen';
 import StayMyListScreen from '../screens/stay/StayMyListScreen';
 import StayDetailScreen from '../screens/stay/StayDetailScreen';
+import BoardPostDetailScreen from '../screens/board/BoardPostDetailScreen';
+import CreatePostScreen from '../screens/board/CreatePostScreen';
 import StayCreateScreen from '../screens/stay/StayCreateScreen';
 import VerifyStudentScreen from '../screens/auth/VerifyStudentScreen';
 import NotificationSettingsScreen from '../screens/mypage/NotificationSettingsScreen';
@@ -46,6 +48,8 @@ export default function MyPageStack() {
       <Stack.Screen name="StayMyList" component={StayMyListScreen} options={{ headerShown: false }} />
       <Stack.Screen name="StayDetail" component={StayDetailScreen} options={{ headerShown: false }} />
       <Stack.Screen name="StayCreate" component={StayCreateScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="BoardPostDetail" component={BoardPostDetailScreen} options={{ title: t('post.postTitle') }} />
+      <Stack.Screen name="EditPost" component={CreatePostScreen} options={{ headerShown: false, presentation: 'modal', gestureEnabled: false }} />
       <Stack.Screen name="VerifyStudent" component={VerifyStudentScreen} options={{ title: t('mypage.verifyStudent') }} />
       <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} options={{ title: t('mypage.notifSettings') }} />
       <Stack.Screen name="BlockedUsers" component={BlockedUsersScreen} options={{ title: t('mypage.blockedUsers') }} />

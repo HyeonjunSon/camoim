@@ -122,9 +122,29 @@ export function moveInLimit(key, now = new Date()) {
 // Nightly prices are compared as a 30-night month
 export const monthlyPrice = (s) => (s.priceUnit === 'night' ? s.price * 30 : s.price);
 
-export function filterStays(list, { type = '', maxPrice = 0, gender = '', moveIn = '' } = {}, now = new Date()) {
+// StayListing.city should be 'Toronto' (constants/cities.js) but older rows carry 'toronto'.
+// Fold both so a city chip catches every row. Mirrors stayCityKey in web/src/lib/stays.ts.
+export function stayCityKey(city) {
+  const c = String(city || '').trim();
+  return c ? c.charAt(0).toUpperCase() + c.slice(1).toLowerCase() : '';
+}
+
+// Cities with open listings, busiest first — the board's city chips.
+export function stayCityCounts(list) {
+  const counts = new Map();
+  for (const s of list || []) {
+    if (s.status !== 'active') continue;
+    const k = stayCityKey(s.city);
+    if (k) counts.set(k, (counts.get(k) || 0) + 1);
+  }
+  return [...counts].map(([city, count]) => ({ city, count }))
+    .sort((a, b) => b.count - a.count || a.city.localeCompare(b.city));
+}
+
+export function filterStays(list, { city = '', type = '', maxPrice = 0, gender = '', moveIn = '' } = {}, now = new Date()) {
   const limit = moveInLimit(moveIn, now);
   const out = (list || []).filter((s) => {
+    if (city && stayCityKey(s.city) !== city) return false;
     if (type && s.stayType !== type) return false;
     if (maxPrice && monthlyPrice(s) > maxPrice) return false;
     const conds = s.conditions || [];

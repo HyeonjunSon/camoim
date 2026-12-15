@@ -207,10 +207,10 @@ DECISIONS.md의 트레이드오프는 사실과 어긋나면 역효과가 난다
 ## 🧪 테스트 & CI
 
 ```bash
-npm test             # 클라이언트 Jest (116 tests)
-npm run test:server  # 서버 Jest — 유닛 + 통합 (183 tests)
+npm test             # 클라이언트 Jest (121 tests)
+npm run test:server  # 서버 Jest — 유닛 + 통합 (184 tests)
 npm run test:all     # 둘 다
-cd web && nvm use && npm test   # 웹 (Node 내장 러너, 47 tests)
+cd web && nvm use && npm test   # 웹 (Node 내장 러너, 48 tests)
 ```
 
 - 상세: [docs/TESTING.md](docs/TESTING.md), E2E: [.maestro/README.md](.maestro/README.md)
@@ -514,6 +514,16 @@ cd web && nvm use && npm test   # 웹 (Node 내장 러너, 47 tests)
 - 마감된 매물 상세는 누구나 볼 수 있다 (예전엔 404) — 채팅 버튼 대신 "마감된 방이에요"
 - 기존 매물 연결 스크립트: `cd server && railway run node scripts/linkStaysToPosts.js [--apply]` (기본 dry run)
 - 부동산 매매/전세 게시판은 범위 밖 (일반 게시판 그대로)
+- 게시판은 다른 게시판과 같은 UI (헤더 카드·도시 칩·유형 밑줄 탭·PostCard형 행). 도시 칩은 **매물 있는 도시만 + 개수**.
+  `StayListing.city`에 `toronto`(소문자) 구버전 값이 섞여 있어 `stayCityKey()`로 접어서 비교 (앱·웹 동기화)
+
+### 푸시 탭 이동 (`src/lib/pushRoute.js`)
+- 서버 `sendPush` 페이로드 → 탭/화면 표 하나. **항상 `initial: false`** — 안 그러면 그 탭 스택이 대상 화면 하나뿐이라
+  뒤로가기가 안 된다 (숙소 화면은 탭바도 숨겨져 갇혔음). 새 푸시 타입을 만들면 여기 추가 + 테스트
+- 앱이 꺼진 상태에서 탭한 푸시는 `getLaunchNotification()`으로 처리 (같은 알림 재처리 방지 id를 AsyncStorage에 저장)
+- `CustomHeader` 뒤로가기는 갈 곳이 없으면 그 스택 첫 화면으로 reset — 죽은 뒤로가기 버튼 금지
+- StayDetail이 있는 스택(MyPage·Map 포함)엔 BoardPostDetail·EditPost도 등록 — 없으면 "게시글 전체 보기"가 홈 탭으로 튀어 마이페이지로 못 돌아온다
+- 모임 알림(`group_*`)은 `refId = groupId`를 가진다 → 앱 GroupDetail / 웹 `/groups/:id`
 
 ### 학교 동아리 (Group.university 필드)
 - 비어있으면 일반 모임, 값 있으면 학교 한정

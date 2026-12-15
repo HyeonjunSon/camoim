@@ -518,6 +518,8 @@ const ko = {
     // Stay board (the roomrent board shows listings)
     boardCount: (n: number) => `입주 가능 매물 ${n}개`,
     boardMap: '지도로 보기',
+    cityNav: '지역',
+    typeNav: '숙소 유형',
     boardRegister: '방 올리기',
     boardEmpty: '조건에 맞는 매물이 없어요.',
     resetFilters: '필터 초기화',
@@ -1380,6 +1382,8 @@ const en: Messages = {
     markAvailable: 'Mark as available',
     boardCount: (n: number) => `${n} available`,
     boardMap: 'Map view',
+    cityNav: 'City',
+    typeNav: 'Stay type',
     boardRegister: 'List a room',
     boardEmpty: 'No listings match.',
     resetFilters: 'Reset filters',

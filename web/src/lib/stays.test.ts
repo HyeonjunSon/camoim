@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { filterStays, moveInLimit, moveInText } from './stays.ts';
+import { filterStays, moveInLimit, moveInText, stayCityCounts, stayCityKey } from './stays.ts';
 import type { Stay } from './types.ts';
 
 // 2027-01-31 23:00 in Toronto is already Feb 1 in UTC — the board must use Toronto's date.
@@ -41,4 +41,20 @@ test('move-in text', () => {
   assert.equal(moveInText('2027-01-05', 'en', 'Now'), 'Jan 5');
   assert.equal(moveInText('immediate', 'ko', '즉시 입주'), '즉시 입주');
   assert.equal(moveInText('3월 초', 'ko', '즉시'), '3월 초');
+});
+
+test('city filter folds legacy lowercase cities into the chip key', () => {
+  const list = [
+    s({ id: 'a', city: 'Toronto' }),
+    s({ id: 'b', city: 'toronto' }),
+    s({ id: 'c', city: 'Vancouver' }),
+    s({ id: 'd', city: 'Toronto', status: 'closed' }),
+    s({ id: 'e', city: '' }),
+  ];
+  assert.equal(stayCityKey('toronto'), 'Toronto');
+  assert.equal(stayCityKey(undefined), '');
+  assert.deepEqual(filterStays(list, { city: 'Toronto' }, lateJan).map((x) => x.id), ['a', 'b', 'd']);
+  assert.equal(filterStays(list, { city: '' }, lateJan).length, 5);
+  // Counts are open listings only, busiest city first; city-less rows are left out
+  assert.deepEqual(stayCityCounts(list), [{ city: 'Toronto', count: 2 }, { city: 'Vancouver', count: 1 }]);
 });

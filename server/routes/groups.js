@@ -433,7 +433,7 @@ router.post('/:id/join', requireAuth, async (req, res) => {
       try {
         await Notification.create({
           userId: group.ownerId,
-          type: 'group_join_request',
+          type: 'group_join_request', refId: group._id,
           message: `'${group.name}' 모임 가입 요청이 있어요.`,
         });
       } catch {}
@@ -542,7 +542,7 @@ router.put('/:id/members/:userId/approve', requireAuth, async (req, res) => {
     try {
       await Notification.create({
         userId: req.params.userId,
-        type: 'group_approved',
+        type: 'group_approved', refId: group._id,
         message: `'${group.name}' 모임 가입이 승인되었어요.`,
       });
     } catch {}
@@ -570,7 +570,7 @@ router.delete('/:id/members/:userId/reject', requireAuth, async (req, res) => {
     try {
       await Notification.create({
         userId: req.params.userId,
-        type: 'group_rejected',
+        type: 'group_rejected', refId: group._id,
         message: `'${group.name}' 모임 가입 신청이 거절되었어요.`,
       });
     } catch {}
@@ -643,7 +643,7 @@ router.delete('/:id/members/:userId', requireAuth, async (req, res) => {
     try {
       await Notification.create({
         userId: req.params.userId,
-        type: req.query.ban === 'true' ? 'group_banned' : 'group_kicked',
+        type: req.query.ban === 'true' ? 'group_banned' : 'group_kicked', refId: group._id,
         message: `'${group.name}' 모임에서 ${req.query.ban === 'true' ? '차단' : '추방'}되었어요.`,
       });
     } catch {}

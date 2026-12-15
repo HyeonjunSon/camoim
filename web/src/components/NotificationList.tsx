@@ -29,8 +29,13 @@ function toneFor(type: NotificationType) {
 
 /** Where tapping a notification should land. */
 function hrefFor(n: AppNotification): string | null {
+  const type = n.type as string;
   if (n.roomId) return `/chat/${n.roomId}`;
-  if ((n.type === 'stay_expiry' || n.type === 'stay_closed') && n.refId) return `/stays/${n.refId}`;
+  if ((type === 'stay_expiry' || type === 'stay_closed') && n.refId) return `/stays/${n.refId}`;
+  if (type.startsWith('group_') && n.refId) return `/groups/${n.refId}`;
+  if (type === 'university_leader') return '/school';
+  // A dating request's postId is the intro post, not a board post
+  if (type === 'intro_request' && n.postId) return `/intro/${n.postId}`;
   if (n.postId) return `/posts/${n.postId}`;
   return null;
 }

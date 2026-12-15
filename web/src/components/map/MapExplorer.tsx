@@ -187,10 +187,12 @@ export default function MapExplorer({
   const chipParam = biz ? 'category' : 'type';
 
   return (
-    <div className="flex flex-wrap items-stretch">
+    // On md+ the explorer is one viewport-tall card: the list scrolls inside it and the map
+    // stays put. Left to stretch with the list (120 rows), the map ran far below the fold.
+    <div className="flex flex-wrap items-stretch overflow-hidden rounded-card border border-line-soft bg-surface md:h-[calc(100dvh-7.5rem)] md:min-h-[520px] md:flex-nowrap">
       {/* Map first on a phone. Stacked the other way round, 120 list rows pushed
           the map so far down it was effectively gone. */}
-      <section className="order-2 flex w-full flex-col border-line bg-surface md:order-1 md:max-w-[420px] md:flex-[1_1_380px] md:border-r">
+      <section className="order-2 flex w-full flex-col border-line bg-surface md:order-1 md:min-h-0 md:max-w-[400px] md:flex-[0_0_380px] md:border-r">
         <div className="px-5 pt-5 pb-3.5">
           <div className="grid grid-cols-2 gap-1 rounded-control bg-field p-1">
             {(
@@ -319,7 +321,7 @@ export default function MapExplorer({
 
       <section
         aria-label={t.mapLabel}
-        className="relative order-1 h-[46vh] w-full md:order-2 md:h-auto md:min-h-[520px] md:flex-[999_1_560px]"
+        className="relative order-1 h-[46vh] w-full border-b border-line-faint md:order-2 md:h-full md:min-w-0 md:flex-1 md:border-b-0"
       >
         <MapCanvas
           focus={focus}
@@ -332,7 +334,7 @@ export default function MapExplorer({
         />
 
         {moved ? (
-          <div className="pointer-events-none absolute inset-x-0 top-4 flex justify-center">
+          <div className="pointer-events-none absolute inset-x-0 top-16 flex justify-center sm:top-4">
             <button
               type="button"
               onClick={() => {

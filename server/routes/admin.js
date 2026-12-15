@@ -1079,7 +1079,7 @@ router.put('/groups/:id/approve', async (req, res) => {
     try {
       await Notification.create({
         userId: group.ownerId,
-        type: 'group_approved',
+        type: 'group_approved', refId: group._id,
         message: `'${group.name}' 모임이 승인되었어요.`,
       });
     } catch {}
@@ -1113,7 +1113,7 @@ router.put('/groups/:id/reject', async (req, res) => {
     try {
       await Notification.create({
         userId: group.ownerId,
-        type: 'group_rejected',
+        type: 'group_rejected', refId: group._id,
         message: `'${group.name}' 모임 신청이 거절되었어요.${reason ? ` (사유: ${reason})` : ''}`,
       });
     } catch {}

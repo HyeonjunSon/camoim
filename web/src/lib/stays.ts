@@ -89,7 +89,27 @@ export const PRICE_STEPS = [800, 1000, 1300] as const;
 export const GENDER_FILTERS = ['female', 'male'] as const;
 export const MOVE_IN_FILTERS = ['now', 'thisMonth', 'nextMonth'] as const;
 
-export type StayFilters = { type: string; maxPrice: number; gender: string; moveIn: string };
+export type StayFilters = { city: string; type: string; maxPrice: number; gender: string; moveIn: string };
+
+/**
+ * StayListing.city is meant to be 'Toronto' (src/constants/cities.js), but older rows
+ * carry 'toronto'. Fold both to the capitalised key so a city chip catches every row.
+ */
+export function stayCityKey(city?: string): string {
+  const c = (city ?? '').trim();
+  return c ? c.charAt(0).toUpperCase() + c.slice(1).toLowerCase() : '';
+}
+
+/** Cities that have open listings, most listings first — the board's city chips. */
+export function stayCityCounts(list: Stay[]): { city: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const s of list) {
+    if (s.status !== 'active') continue;
+    const k = stayCityKey(s.city);
+    if (k) counts.set(k, (counts.get(k) ?? 0) + 1);
+  }
+  return [...counts].map(([city, count]) => ({ city, count })).sort((a, b) => b.count - a.count || a.city.localeCompare(b.city));
+}
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
@@ -114,6 +134,7 @@ export function filterStays(list: Stay[], f: Partial<StayFilters>, now: Date = n
   const limit = moveInLimit(f.moveIn ?? '', now);
   return list
     .filter((s) => {
+      if (f.city && stayCityKey(s.city) !== f.city) return false;
       if (f.type && s.stayType !== f.type) return false;
       if (f.maxPrice && monthlyPrice(s) > f.maxPrice) return false;
       const conds = s.conditions ?? [];

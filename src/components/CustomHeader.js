@@ -27,7 +27,14 @@ export default function CustomHeader({
   const insets = useSafeAreaInsets();
   const styles = createStyles(colors);
 
-  const handleBack = onBack || (() => navigation?.goBack());
+  // If there is nothing to go back to (a deep link or push opened this screen on its own),
+  // fall back to this stack's first screen instead of a back button that does nothing.
+  const handleBack = onBack || (() => {
+    if (!navigation) return;
+    if (navigation.canGoBack()) { navigation.goBack(); return; }
+    const root = navigation.getState?.()?.routeNames?.[0];
+    if (root) navigation.reset({ index: 0, routes: [{ name: root }] });
+  });
 
   return (
     <View style={[styles.header, { paddingTop: insets.top }]}>

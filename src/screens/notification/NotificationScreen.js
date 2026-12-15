@@ -231,7 +231,11 @@ export default function NotificationScreen() {
     } else if (notification.type === 'intro_accepted' && notification.postId) {
       navigation.navigate('Home', { screen: 'IntroDetail', params: { introId: notification.postId } });
     } else if ((notification.type === 'stay_expiry' || notification.type === 'stay_closed') && notification.refId) {
-      navigation.navigate('Home', { screen: 'StayDetail', params: { id: notification.refId } });
+      navigation.navigate('StayDetail', { id: notification.refId });
+    } else if (notification.type?.startsWith('group_') && notification.refId) {
+      navigation.navigate('Board', { screen: 'GroupDetail', params: { groupId: notification.refId }, initial: false });
+    } else if (notification.type === 'university_leader') {
+      navigation.navigate('Board', { screen: 'UniversityBoard', initial: false });
     } else if (notification.postId) {
       navigation.navigate('Home', { screen: 'PostDetail', params: { postId: notification.postId } });
     }

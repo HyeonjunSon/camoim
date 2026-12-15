@@ -103,14 +103,14 @@ export default function StayDetailScreen({ navigation, route }) {
     catch { setStay((s) => ({ ...s, status: 'active' })); }
   }, [stay]);
 
-  // The board post (full write-up + comments). The map and my-page tabs have no post screen,
-  // so from there it opens in the home tab's stack.
+  // The board post (full write-up + comments). Every stack that shows StayDetail also has
+  // BoardPostDetail, so it opens in place and back returns here; the Home fallback is a safety net.
   const canOpenPost = !!stay?.postId;
   const openPost = useCallback(() => {
     if (navigation.getState?.()?.routeNames?.includes('BoardPostDetail')) {
       navigation.navigate('BoardPostDetail', { postId: stay.postId });
     } else {
-      navigation.navigate('Home', { screen: 'BoardPostDetail', params: { postId: stay.postId } });
+      navigation.navigate('Home', { screen: 'BoardPostDetail', params: { postId: stay.postId }, initial: false });
     }
   }, [navigation, stay?.postId]);
 
