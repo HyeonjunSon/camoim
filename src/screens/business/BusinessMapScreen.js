@@ -20,6 +20,7 @@ import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps';
 import * as Location from 'expo-location';
 // The barrel ('@expo/vector-icons') bundles the fonts for all 19 icon sets — import Ionicons directly instead
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Text } from '../../components/StyledText';
@@ -43,6 +44,7 @@ import {
   stayCondOf,
   formatPrice,
   priceUnitKey,
+  formatMoveIn,
 } from '../../constants/stays';
 import { getBusinesses, toggleBusinessBookmark, reportBusiness, getStays, toggleStayBookmark } from '../../lib/api';
 import BusinessReviewsSection, { Stars } from './BusinessReviewsSection';
@@ -55,7 +57,7 @@ const MY_LOCATION = '__me__'; // This city value means "near me" mode (no city f
 export default function BusinessMapScreen({ navigation, route }) {
   const { colors } = useTheme();
   const { user } = useAuth();
-  const { t } = useLang();
+  const { t, lang } = useLang();
   // Strings carrying a count or query substitute {n}/{q} by hand (t does no interpolation)
   const tn = useCallback((key, vars) => {
     let s = t(key);
@@ -78,6 +80,9 @@ export default function BusinessMapScreen({ navigation, route }) {
 
   const [cityOpen, setCityOpen] = useState(false);
   const [selected, setSelected] = useState(null);
+  // Stay pin tapped: highlight it and show a preview card first, so you can tell which of the
+  // nearby stays it is before leaving the map. Tapping the card opens the detail screen.
+  const [previewStay, setPreviewStay] = useState(null);
   const [sheetFull, setSheetFull] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [clusterSheet, setClusterSheet] = useState(null); // Tapping a cluster opens the list of businesses it holds (OpenTable style)
@@ -192,6 +197,7 @@ export default function BusinessMapScreen({ navigation, route }) {
   // Switching mode (category) clears the business detail and cluster sheets (no stay ↔ business ghosting)
   useEffect(() => {
     setSelected(null);
+    setPreviewStay(null);
     setClusterSheet(null);
     setBookmarkOnly(false);
   }, [category]);
@@ -201,7 +207,7 @@ export default function BusinessMapScreen({ navigation, route }) {
     setMarkerTracking(true);
     const t = setTimeout(() => setMarkerTracking(false), 900);
     return () => clearTimeout(t);
-  }, [businesses, stays, selected?.id, category, city]);
+  }, [businesses, stays, selected?.id, previewStay?.id, category, city]);
 
   const filtered = useMemo(() => {
     let list = isStay
@@ -342,6 +348,17 @@ export default function BusinessMapScreen({ navigation, route }) {
     setCityOpen(false);
     navigation.navigate('StayDetail', { id: s.id, stay: s });
   }, [navigation]);
+
+  // Pin tap on a stay: preview first (pin highlighted, map eased to it), detail on the card tap
+  const previewStayPin = useCallback((s) => {
+    setCityOpen(false);
+    setPreviewStay(s);
+    snapSheet('peek');
+    if (s.lat != null && s.lng != null) {
+      const d = Math.min(region?.latitudeDelta || 0.05, 0.05);
+      goToRegion({ latitude: s.lat - d * 0.15, longitude: s.lng, latitudeDelta: d, longitudeDelta: d }, 400);
+    }
+  }, [snapSheet, goToRegion, region?.latitudeDelta]);
 
   // Stay bookmark toggle (optimistic)
   const onToggleStayBookmark = useCallback(async (s) => {
@@ -522,7 +539,11 @@ export default function BusinessMapScreen({ navigation, route }) {
             goToRegion(target, 0);
           }}
           onRegionChangeComplete={(r) => setRegion(r)}
-          onPress={() => setCityOpen(false)}
+          onPress={(e) => {
+            setCityOpen(false);
+            // A marker tap also bubbles a map press on Android — only clear on a press of the map itself
+            if (e?.nativeEvent?.action !== 'marker-press') setPreviewStay(null);
+          }}
           showsUserLocation={!!myLocation}
           showsMyLocationButton={false}
           showsCompass={false}
@@ -530,12 +551,13 @@ export default function BusinessMapScreen({ navigation, route }) {
         >
           {mapReady && pins.map((b) => {
             const c = isStay ? { color: STAY_ACCENT, ion: 'bed' } : catOf(b.category);
-            const isSel = !isStay && selected?.id === b.id;
+            const isSel = isStay ? previewStay?.id === b.id : selected?.id === b.id;
             return (
               <Marker
                 key={b.id}
                 coordinate={{ latitude: b.lat, longitude: b.lng }}
-                onPress={() => (isStay ? openStay(b) : selectBusiness(b))}
+                onPress={() => (isStay ? previewStayPin(b) : selectBusiness(b))}
+                zIndex={isSel ? 10 : 1}
                 anchor={{ x: 0.5, y: 1 }}
                 tracksViewChanges={markerTracking}
               >
@@ -663,7 +685,7 @@ export default function BusinessMapScreen({ navigation, route }) {
       )}
 
       {/* ── Bottom-right FAB (above the sheet) — hidden while the sheet is expanded ── */}
-      {snap !== 'full' && (
+      {snap !== 'full' && !previewStay && (
         <View style={[styles.fabColumn, { bottom: PEEK + 12 }]} pointerEvents="box-none">
           <TouchableOpacity style={styles.nearFab} activeOpacity={0.85} onPress={onNear}>
             <Ionicons name="navigate" size={20} color="#3B82F6" />
@@ -678,6 +700,43 @@ export default function BusinessMapScreen({ navigation, route }) {
           </TouchableOpacity>
         </View>
       )}
+
+      {/* ── Stay pin preview (above the collapsed sheet) ── */}
+      {isStay && previewStay && snap !== 'full' && (() => {
+        const s = previewStay;
+        const c = stayTypeOf(s.stayType);
+        const moveIn = formatMoveIn(s.moveInDate, lang, t);
+        return (
+          <View style={[styles.previewWrap, { bottom: PEEK + 12 }]} pointerEvents="box-none">
+            <TouchableOpacity style={styles.previewCard} activeOpacity={0.9} onPress={() => openStay(s)} testID="stay-pin-preview">
+              <View style={[styles.previewThumb, { backgroundColor: c.soft }]}>
+                {s.images?.[0]
+                  ? <Image source={{ uri: s.images[0] }} style={StyleSheet.absoluteFill} contentFit="cover" transition={120} />
+                  : <Ionicons name={c.ion} size={24} color={c.color} />}
+              </View>
+              <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                <Text style={styles.listName} numberOfLines={1}>
+                  <Text style={{ color: c.color, fontWeight: '800' }}>[{t(c.labelKey)}] </Text>{s.title}
+                </Text>
+                <Text style={styles.stayPrice} numberOfLines={1}>
+                  {formatPrice(s.price)}{t(priceUnitKey(s.priceUnit))}
+                  {moveIn ? <Text style={styles.listAddr}>{`  ·  ${moveIn}`}</Text> : null}
+                </Text>
+                {!!s.neighborhood && <Text style={styles.listAddr} numberOfLines={1}>{s.neighborhood}</Text>}
+                <Text style={styles.previewMore}>{t('stay.previewOpen')} ›</Text>
+              </View>
+              <TouchableOpacity
+                style={styles.previewClose}
+                onPress={() => setPreviewStay(null)}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityLabel={t('a11y.close')}
+              >
+                <Ionicons name="close" size={16} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </TouchableOpacity>
+          </View>
+        );
+      })()}
 
       {/* ── OpenTable-style bottom list sheet (dragged up over the map) ──
           Animating the frame height makes FlatList virtualize against the collapsed sheet's small frame
@@ -1052,6 +1111,15 @@ const createStyles = (colors) => StyleSheet.create({
 
   // FAB
   fabColumn: { position: 'absolute', right: 14, bottom: 74, zIndex: 30, alignItems: 'flex-end', gap: 10 },
+  previewWrap: { position: 'absolute', left: 14, right: 14, zIndex: 31 },
+  previewCard: {
+    flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16,
+    backgroundColor: colors.surface,
+    shadowColor: '#000', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.16, shadowRadius: 14, elevation: 8,
+  },
+  previewThumb: { width: 72, height: 72, borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  previewMore: { fontSize: 12, fontWeight: '700', color: PRIMARY, marginTop: 2 },
+  previewClose: { position: 'absolute', top: 8, right: 8, width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   nearFab: {
     width: 44, height: 44, borderRadius: 22, backgroundColor: '#FFFFFF',
     alignItems: 'center', justifyContent: 'center',

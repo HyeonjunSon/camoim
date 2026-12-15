@@ -8,7 +8,6 @@ import { Image } from 'expo-image';
 import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps';
 // The barrel ('@expo/vector-icons') bundles the fonts for all 19 icon sets — import Ionicons directly instead
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../../components/StyledText';
 import CustomHeader from '../../components/CustomHeader';
 import StayPhotoViewer from '../../components/StayPhotoViewer';
@@ -26,7 +25,6 @@ export default function StayDetailScreen({ navigation, route }) {
   const { colors } = useTheme();
   const { t, lang } = useLang();
   const { user } = useAuth();
-  const insets = useSafeAreaInsets();
   const styles = createStyles(colors);
 
   const stayId = route?.params?.id;
@@ -311,7 +309,8 @@ export default function StayDetailScreen({ navigation, route }) {
       </ScrollView>
 
       {/* Bottom CTA */}
-      <View style={[styles.ctaBar, { paddingBottom: Math.max(insets.bottom, 14) }]}>
+      {/* The tab bar sits below this bar now and already covers the home-indicator inset */}
+      <View style={[styles.ctaBar, { paddingBottom: 12 }]}>
         {isMine ? (
           <TouchableOpacity style={styles.ctaMain} activeOpacity={0.9} onPress={onToggleStatus}>
             <Ionicons name={stay.status === 'active' ? 'checkmark-done' : 'refresh'} size={17} color="#FFFFFF" />

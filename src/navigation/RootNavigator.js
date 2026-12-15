@@ -38,10 +38,9 @@ const HIDE_TAB_ROUTES = new Set([
   'GroupCommunityEdit',
   'NoticeEdit',
   'ChatRoom',
-  // Stay screens — the tab bar is hidden so the bottom CTA (mark filled / contact) does not sit on top of it
+  // The stay form hides the tab bar like the post form. StayDetail/StayMyList keep it: hiding it
+  // there made the map screen jump when a stay opened and the bar pop back ~1s after returning.
   'StayCreate',
-  'StayDetail',
-  'StayMyList',
 ]);
 
 function getTabBarStyle(route, defaultStyle) {
