@@ -34,6 +34,8 @@ type Row = {
   href: string;
   category: string;
   color: string;
+  /** Tile background when there is no photo */
+  soft: string;
   name: string;
   sub: string;
   meta: string;
@@ -107,14 +109,15 @@ export default function MapExplorer({
           href: `/businesses/${b.id}`,
           category: labelFor(cat, lang),
           color: cat.color,
+          soft: cat.soft,
           name: b.name,
-          sub: b.address,
-          meta: [
+          sub: [
             b.ratingCount > 0 ? t.rating(b.ratingAvg.toFixed(1), b.ratingCount) : t.noReviews,
             b.distanceKm != null ? `${b.distanceKm.toFixed(1)}km` : null,
           ]
             .filter(Boolean)
             .join(' · '),
+          meta: b.address,
           image: b.images?.[0] ?? null,
           lat: b.lat,
           lng: b.lng,
@@ -127,6 +130,7 @@ export default function MapExplorer({
       href: `/stays/${s.id}`,
       category: stayTypeLabel(s.stayType, lang),
       color: STAY_TYPE_COLORS[s.stayType] ?? '#374151',
+      soft: '#F1F5F4',
       name: s.title,
       sub: [stayPrice(s.price, s.priceUnit, lang), moveInText(s.moveInDate, lang, all.stay.immediate)].filter(Boolean).join(' · '),
       meta: s.neighborhood || '',
@@ -187,37 +191,75 @@ export default function MapExplorer({
   const chipParam = biz ? 'category' : 'type';
 
   return (
-    // On md+ the explorer is one viewport-tall card: the list scrolls inside it and the map
-    // stays put. Left to stretch with the list (120 rows), the map ran far below the fold.
-    <div className="flex flex-wrap items-stretch overflow-hidden rounded-card border border-line-soft bg-surface md:h-[calc(100dvh-7.5rem)] md:min-h-[520px] md:flex-nowrap">
-      {/* Map first on a phone. Stacked the other way round, 120 list rows pushed
-          the map so far down it was effectively gone. */}
-      <section className="order-2 flex w-full flex-col border-line bg-surface md:order-1 md:min-h-0 md:max-w-[400px] md:flex-[0_0_380px] md:border-r">
-        <div className="px-5 pt-5 pb-3.5">
-          <div className="grid grid-cols-2 gap-1 rounded-control bg-field p-1">
-            {(
-              [
-                { id: 'biz', label: t.modeBiz },
-                { id: 'stay', label: t.modeStay },
-              ] as const
-            ).map((m) => {
-              const on = m.id === mode;
-              return (
-                <Link
-                  key={m.id}
-                  href={hrefWith({ mode: m.id, category: '', type: '' })}
-                  aria-current={on ? 'true' : undefined}
-                  className={`flex h-10 items-center justify-center rounded-[9px] text-[14.5px] font-bold ${
-                    on ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink-3'
-                  }`}
-                >
-                  {m.label}
-                </Link>
-              );
-            })}
+    <div className="flex flex-col gap-4">
+      {/* Header card — the same shape as a board page's header, so the map reads as part of the site */}
+      <section className="rounded-card border border-line-soft bg-surface px-5 py-5 sm:px-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold -tracking-[0.4px]">{biz ? t.titleBiz : t.titleStay}</h1>
+            <p className="mt-1.5 text-[14.5px] text-muted">{biz ? t.descBiz : t.descStay}</p>
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="grid h-11 grid-cols-2 gap-1 rounded-control bg-field p-1">
+              {(
+                [
+                  { id: 'biz', label: t.modeBiz },
+                  { id: 'stay', label: t.modeStay },
+                ] as const
+              ).map((m) => {
+                const on = m.id === mode;
+                return (
+                  <Link
+                    key={m.id}
+                    href={hrefWith({ mode: m.id, category: '', type: '', near: '' })}
+                    aria-current={on ? 'true' : undefined}
+                    className={`flex items-center justify-center rounded-[9px] px-4 text-[14.5px] font-bold ${
+                      on ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink-3'
+                    }`}
+                  >
+                    {m.label}
+                  </Link>
+                );
+              })}
+            </div>
+            <Link
+              href={biz ? '/businesses/new' : '/stays/new'}
+              className="flex h-11 items-center rounded-control bg-brand-strong px-4 text-[15px] font-semibold text-white hover:bg-brand-ink-hover"
+            >
+              {biz ? t.bizRequestShort : t.postRoom}
+            </Link>
+          </div>
+        </div>
 
-          <div className="mt-3.5 flex gap-2 overflow-x-auto pb-0.5">
+        <nav aria-label={all.stay.cityNav} className="mt-4 flex gap-2 overflow-x-auto pb-0.5">
+          {MAP_CITIES.map((c) => {
+            const on = c.key === citySlug;
+            return (
+              <Link
+                key={c.key}
+                href={hrefWith({ city: c.key, near: '' })}
+                aria-current={on ? 'true' : undefined}
+                className={`flex h-9 shrink-0 items-center rounded-pill border px-3.5 text-[13.5px] font-semibold whitespace-nowrap ${
+                  on ? 'border-ink bg-ink text-white' : 'border-line-strong bg-surface text-ink-3 hover:bg-field'
+                }`}
+              >
+                {labelFor(c, lang)}
+              </Link>
+            );
+          })}
+        </nav>
+      </section>
+
+      {/* List + map. On md+ both are one viewport-tall pair of cards: the list scrolls inside
+          its card and the map never runs below the fold. On a phone the map comes first —
+          stacked the other way round, 120 rows pushed it out of reach. */}
+      <div className="flex flex-col gap-4 md:h-[calc(100dvh-17.5rem)] md:min-h-[480px] md:flex-row">
+        <section
+          aria-label={t.listLabel}
+          className="order-2 flex flex-col overflow-hidden rounded-card border border-line-soft bg-surface md:order-1 md:min-h-0 md:w-[400px] md:shrink-0"
+        >
+          {/* Category / stay-type tabs — the underline tabs the boards use */}
+          <nav className="flex shrink-0 gap-5 overflow-x-auto border-b border-line-faint px-5 pt-3">
             {chips.map((chip) => {
               const on = chip.key === activeChip;
               return (
@@ -225,177 +267,158 @@ export default function MapExplorer({
                   key={chip.key || 'all'}
                   href={hrefWith({ [chipParam]: chip.key })}
                   aria-current={on ? 'true' : undefined}
-                  className={`flex h-9 shrink-0 items-center rounded-pill border px-3.5 text-[13.5px] font-semibold whitespace-nowrap ${
-                    on
-                      ? 'border-ink bg-ink text-white'
-                      : 'border-line-strong bg-surface text-ink-3 hover:bg-field'
+                  className={`-mb-px shrink-0 border-b-2 pb-2.5 text-[15px] whitespace-nowrap ${
+                    on ? 'border-brand-strong font-bold text-ink' : 'border-transparent font-semibold text-muted hover:text-ink-3'
                   }`}
                 >
                   {chip.label}
                 </Link>
               );
             })}
-          </div>
+          </nav>
 
-          <div className="mt-3.5 flex gap-2 overflow-x-auto pb-0.5">
-            {MAP_CITIES.map((c) => {
-              const on = c.key === citySlug;
-              return (
-                <Link
-                  key={c.key}
-                  href={hrefWith({ city: c.key })}
-                  aria-current={on ? 'true' : undefined}
-                  className={`flex h-8 shrink-0 items-center rounded-pill px-3 text-[13px] whitespace-nowrap ${
-                    on ? 'bg-brand-tint font-bold text-brand-ink-hover' : 'text-muted hover:bg-field'
-                  }`}
-                >
-                  {labelFor(c, lang)}
-                </Link>
-              );
-            })}
-          </div>
-
-          <p className="mt-3.5 text-[13px] text-muted">
-            {t.count(labelFor(city, lang), totalCount)}
-            <strong className="text-ink">{t.places(totalCount)}</strong>
-            {totalCount > rows.length ? (
-              <span className="ml-1">{t.nearestOnly(rows.length)}</span>
-            ) : pins.length < rows.length ? (
-              <span className="ml-1">{t.onMap(pins.length)}</span>
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line-faint px-5 py-3">
+            <p className="min-w-0 truncate text-[13px] text-muted">
+              {t.count(labelFor(city, lang), totalCount)}
+              <strong className="text-ink">{t.places(totalCount)}</strong>
+              {totalCount > rows.length ? (
+                <span className="ml-1">{t.nearestOnly(rows.length)}</span>
+              ) : pins.length < rows.length ? (
+                <span className="ml-1">{t.onMap(pins.length)}</span>
+              ) : null}
+            </p>
+            {!biz ? (
+              <Link href="/boards/roomrent" className="shrink-0 text-[13px] font-semibold text-brand-ink hover:text-brand-ink-hover">
+                {t.stayBoard} ›
+              </Link>
             ) : null}
-          </p>
-        </div>
-
-        {rows.length === 0 ? (
-          <p className="border-t border-line-faint px-5 py-10 text-sm text-muted">
-            {biz ? t.noBiz : t.noStay}
-          </p>
-        ) : (
-          <ul className="border-t border-line-faint md:min-h-0 md:flex-1 md:overflow-y-auto">
-            {rows.map((row) => {
-              const on = row.id === selectedId;
-              return (
-                <li key={row.id} id={`map-row-${row.id}`}>
-                  <Link
-                    href={row.href}
-                    prefetch={false}
-                    onMouseEnter={() => setSelectedId(row.id)}
-                    onFocus={() => setSelectedId(row.id)}
-                    className={`flex gap-3.5 border-b border-line-faint px-5 py-4 text-ink ${
-                      on ? 'bg-brand-tint-soft' : 'hover:bg-field'
-                    }`}
-                  >
-                    <span className="relative size-18 shrink-0 overflow-hidden rounded-xl bg-shade">
-                      {row.image ? (
-                        <Image src={row.image} alt="" fill sizes="72px" className="object-cover" />
-                      ) : null}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-xs font-bold" style={{ color: row.color }}>
-                        {row.category}
-                      </span>
-                      <span className="mt-0.5 block truncate text-[15.5px] font-semibold">
-                        {row.name}
-                      </span>
-                      <span className="mt-0.5 block truncate text-[13px] text-ink-3">{row.sub}</span>
-                      {row.meta ? (
-                        <span className="mt-1 block truncate text-[12.5px] text-muted">{row.meta}</span>
-                      ) : null}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-
-        <div className="border-t border-line-faint px-5 py-3.5">
-          <Link
-            href={biz ? '/businesses/new' : '/stays/new'}
-            className="flex h-11 items-center justify-center rounded-control border border-[#D8D6F4] text-[14.5px] font-semibold text-brand-ink-hover hover:bg-brand-tint-soft"
-          >
-            {biz ? t.bizRequest : t.postRoom}
-          </Link>
-        </div>
-      </section>
-
-      <section
-        aria-label={t.mapLabel}
-        className="relative order-1 h-[46vh] w-full border-b border-line-faint md:order-2 md:h-full md:min-w-0 md:flex-1 md:border-b-0"
-      >
-        <MapCanvas
-          focus={focus}
-          pins={pins}
-          selectedId={selectedId}
-          onSelect={onPinSelect}
-          onMapClick={closePreview}
-          onCentreChange={onCentreChange}
-          onLocated={onLocated}
-        />
-
-        {moved ? (
-          <div className="pointer-events-none absolute inset-x-0 top-16 flex justify-center sm:top-4">
-            <button
-              type="button"
-              onClick={() => {
-                const c = movedCentre.current;
-                if (!c) return;
-                // Refetch sorted by distance from where the map now sits. The
-                // API takes `near` as lng,lat — that order, not lat,lng.
-                router.push(
-                  hrefWith({ near: `${c.lng.toFixed(5)},${c.lat.toFixed(5)}` }),
-                  { scroll: false }
-                );
-                setMoved(false);
-              }}
-              className="pointer-events-auto h-10 rounded-pill bg-surface px-4 text-sm font-semibold text-brand-ink-hover shadow-lg"
-            >
-              {t.searchHere}
-            </button>
           </div>
-        ) : null}
 
-        {openRow ? (
-          <div className="pointer-events-none absolute bottom-3 left-3 right-16 flex md:right-auto md:bottom-6 md:left-6">
-            <div
-              role="dialog"
-              aria-label={openRow.name}
-              className="pointer-events-auto relative flex w-full max-w-[420px] gap-3.5 rounded-[16px] bg-surface p-3.5 shadow-[0_8px_30px_rgba(0,0,0,0.18)]"
-            >
-              <span className="relative size-24 shrink-0 overflow-hidden rounded-xl bg-shade">
-                {openRow.image ? (
-                  <Image src={openRow.image} alt="" fill sizes="96px" className="object-cover" />
-                ) : null}
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-xs font-bold" style={{ color: openRow.color }}>
-                  {openRow.category}
-                </span>
-                <span className="mt-0.5 line-clamp-2 pr-6 text-[15px] leading-snug font-semibold text-ink">
-                  {openRow.name}
-                </span>
-                <span className="mt-0.5 truncate text-[13px] text-ink-3">{openRow.sub}</span>
-                {openRow.meta ? <span className="truncate text-[12.5px] text-muted">{openRow.meta}</span> : null}
-                <Link
-                  href={openRow.href}
-                  prefetch={false}
-                  className="mt-auto flex h-9 items-center justify-center rounded-control bg-brand-strong text-[14px] font-semibold text-white hover:bg-brand-ink-hover"
-                >
-                  {t.viewDetail}
-                </Link>
-              </span>
+          {rows.length === 0 ? (
+            <p className="px-5 py-12 text-center text-sm text-muted">{biz ? t.noBiz : t.noStay}</p>
+          ) : (
+            <ul className="md:min-h-0 md:flex-1 md:overflow-y-auto">
+              {rows.map((row) => {
+                const on = row.id === selectedId;
+                return (
+                  <li key={row.id} id={`map-row-${row.id}`}>
+                    <Link
+                      href={row.href}
+                      prefetch={false}
+                      onMouseEnter={() => setSelectedId(row.id)}
+                      onFocus={() => setSelectedId(row.id)}
+                      className={`flex items-center gap-3.5 border-b border-line-faint px-5 py-3.5 text-ink ${
+                        on ? 'bg-brand-tint-soft' : 'hover:bg-brand-tint-soft'
+                      }`}
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[15px] font-semibold">
+                          <span style={{ color: row.color }}>[{row.category}] </span>
+                          {row.name}
+                        </span>
+                        <span className={`mt-1 block truncate text-[13.5px] ${biz ? 'text-ink-3' : 'font-bold text-ink'}`}>
+                          {row.sub}
+                        </span>
+                        {row.meta ? (
+                          <span className="mt-1 block truncate text-[12.5px] text-muted">📍 {row.meta}</span>
+                        ) : null}
+                      </span>
+                      <span
+                        className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl"
+                        style={{ background: row.image ? 'var(--color-shade)' : row.soft }}
+                      >
+                        {row.image ? (
+                          <Image src={row.image} alt="" fill sizes="64px" className="object-cover" />
+                        ) : (
+                          <span aria-hidden className="size-3 rounded-full" style={{ background: row.color }} />
+                        )}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        <section
+          aria-label={t.mapLabel}
+          className="relative order-1 h-[46vh] overflow-hidden rounded-card border border-line-soft bg-shade md:order-2 md:h-full md:min-w-0 md:flex-1"
+        >
+          <MapCanvas
+            focus={focus}
+            pins={pins}
+            selectedId={selectedId}
+            onSelect={onPinSelect}
+            onMapClick={closePreview}
+            onCentreChange={onCentreChange}
+            onLocated={onLocated}
+          />
+
+          {moved ? (
+            <div className="pointer-events-none absolute inset-x-0 top-16 flex justify-center sm:top-4">
               <button
                 type="button"
-                onClick={closePreview}
-                aria-label={all.common.close}
-                className="absolute top-2 right-2 flex size-7 items-center justify-center rounded-full text-muted hover:bg-field hover:text-ink"
+                onClick={() => {
+                  const c = movedCentre.current;
+                  if (!c) return;
+                  // Refetch sorted by distance from where the map now sits. The
+                  // API takes `near` as lng,lat — that order, not lat,lng.
+                  router.push(hrefWith({ near: `${c.lng.toFixed(5)},${c.lat.toFixed(5)}` }), { scroll: false });
+                  setMoved(false);
+                }}
+                className="pointer-events-auto h-10 rounded-pill bg-surface px-4 text-sm font-semibold text-brand-ink-hover shadow-lg"
               >
-                ✕
+                {t.searchHere}
               </button>
             </div>
-          </div>
-        ) : null}
-      </section>
+          ) : null}
+
+          {openRow ? (
+            <div className="pointer-events-none absolute bottom-3 left-3 right-16 flex md:right-auto md:bottom-5 md:left-5">
+              <div
+                role="dialog"
+                aria-label={openRow.name}
+                className="pointer-events-auto relative flex w-full max-w-[400px] gap-3.5 rounded-card border border-line-soft bg-surface p-3.5 shadow-[0_8px_30px_rgba(0,0,0,0.16)]"
+              >
+                <span
+                  className="relative flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-xl"
+                  style={{ background: openRow.image ? 'var(--color-shade)' : openRow.soft }}
+                >
+                  {openRow.image ? (
+                    <Image src={openRow.image} alt="" fill sizes="96px" className="object-cover" />
+                  ) : (
+                    <span aria-hidden className="size-3.5 rounded-full" style={{ background: openRow.color }} />
+                  )}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="line-clamp-2 pr-6 text-[15px] leading-snug font-semibold text-ink">
+                    <span style={{ color: openRow.color }}>[{openRow.category}] </span>
+                    {openRow.name}
+                  </span>
+                  <span className={`mt-1 truncate text-[13.5px] ${biz ? 'text-ink-3' : 'font-bold text-ink'}`}>{openRow.sub}</span>
+                  {openRow.meta ? <span className="truncate text-[12.5px] text-muted">📍 {openRow.meta}</span> : null}
+                  <Link
+                    href={openRow.href}
+                    prefetch={false}
+                    className="mt-auto flex h-9 items-center justify-center rounded-control bg-brand-strong text-[14px] font-semibold text-white hover:bg-brand-ink-hover"
+                  >
+                    {t.viewDetail}
+                  </Link>
+                </span>
+                <button
+                  type="button"
+                  onClick={closePreview}
+                  aria-label={all.common.close}
+                  className="absolute top-2 right-2 flex size-7 items-center justify-center rounded-full text-muted hover:bg-field hover:text-ink"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </section>
+      </div>
     </div>
   );
 }

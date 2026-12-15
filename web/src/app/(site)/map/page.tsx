@@ -83,7 +83,7 @@ export default async function MapPage({ searchParams }: Props) {
 
   return (
     <>
-      <div className="mx-auto max-w-[1440px] px-3 py-3 sm:px-6 md:py-6">
+      <div className="mx-auto max-w-[1240px] px-4 pb-10 pt-6 sm:px-6">
         <MapExplorer
           mode={mode}
           citySlug={citySlug}

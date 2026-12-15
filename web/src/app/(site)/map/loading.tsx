@@ -6,7 +6,10 @@ import { SkeletonBlock, SkeletonPage } from '@/components/Skeleton';
 export default function Loading() {
   return (
     <SkeletonPage>
-      <SkeletonBlock className="h-[70vh]" />
+      <div className="flex flex-col gap-4">
+        <SkeletonBlock className="h-36" />
+        <SkeletonBlock className="h-[60vh]" />
+      </div>
     </SkeletonPage>
   );
 }
