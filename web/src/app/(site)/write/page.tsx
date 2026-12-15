@@ -21,6 +21,9 @@ export default async function WritePage({ searchParams }: Props) {
     redirect(`/login?next=${encodeURIComponent(board ? `/write?board=${board}` : '/write')}`);
   }
 
+  // The roomrent board only takes listings: the stay form writes the board post and the map pin
+  if (board === 'roomrent') redirect('/stays/new');
+
   // Writing into a group needs its name for the header, and the fetch doubles as
   // the membership check: a non-member gets 403 and lands on the 404 page.
   const [boards, group, { m }] = await Promise.all([

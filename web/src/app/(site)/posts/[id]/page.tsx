@@ -186,6 +186,16 @@ export default async function PostDetailPage({ params }: Params) {
                 {isMine ? <PostOwnerMenu post={post} /> : null}
               </div>
 
+              {post.stayId ? (
+                <Link
+                  href={`/stays/${post.stayId}`}
+                  className="mt-5 flex items-center justify-between rounded-[12px] border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3 text-[14.5px] font-semibold text-[#1D4ED8] hover:bg-[#DBEAFE]"
+                >
+                  🏠 {m.stay.viewStay}
+                  <span aria-hidden>›</span>
+                </Link>
+              ) : null}
+
               {/* Images attached outside the body (the app's non-rich path) */}
               {post.images.length > 0 && !/<img/i.test(post.content ?? '') ? (
                 <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">

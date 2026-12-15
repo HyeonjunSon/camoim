@@ -102,6 +102,10 @@ export type PostDetail = {
   avatarUrl: string | null;
   authorIsLeader: boolean;
   images: string[];
+  /** Roomrent posts: the map listing behind it */
+  stayId?: string | null;
+  /** Generated from the listing form — edited through /stays/:id/edit */
+  stayGenerated?: boolean;
 };
 
 /** GET /api/posts/:id/comments — already a tree, replies nested one level deep */
@@ -174,6 +178,13 @@ export type Stay = {
   status: 'active' | 'closed';
   lat: number | null;
   lng: number | null;
+  conditions?: string[];
+  createdAt?: string;
+  closedAt?: string | null;
+  /** The roomrent board post this listing lives in */
+  postId?: string | null;
+  /** Host only: we asked "still available?" and they have not answered */
+  needsConfirm?: boolean;
   /** Only when the request passed `near` */
   distanceKm?: number | null;
 };
@@ -255,7 +266,9 @@ export type NotificationType =
   | 'notice'
   | 'group'
   | 'university_leader'
-  | 'intro';
+  | 'intro'
+  | 'stay_expiry'
+  | 'stay_closed';
 
 /** GET /api/notifications */
 export type AppNotification = {
@@ -265,6 +278,8 @@ export type AppNotification = {
   isRead: boolean;
   postId?: string | null;
   roomId?: string | null;
+  /** Stay notifications: the listing id */
+  refId?: string | null;
   createdAt: string;
 };
 

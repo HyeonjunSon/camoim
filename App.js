@@ -69,6 +69,9 @@ function AppNavigator() {
             screen: 'NoticeDetail',
             params: { id: data.noticeId },
           });
+        } else if (data.stayId) {
+          // Stay listing nudge ("still available?") or auto-close notice
+          navigationRef.navigate('Home', { screen: 'StayDetail', params: { id: data.stayId } });
         } else if (data.postId) {
           navigationRef.navigate('Home', {
             screen: 'PostDetail',

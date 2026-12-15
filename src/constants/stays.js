@@ -94,3 +94,52 @@ export function htmlToPlain(html) {
     .replace(/&quot;/gi, '"').replace(/&#39;/gi, "'");
   return s.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
+
+// ── Stay board (the roomrent board shows listings) ──
+// Filters run client-side over one fetch: the whole board is a few dozen listings.
+export const PRICE_STEPS = [800, 1000, 1300];
+export const GENDER_FILTERS = [
+  { key: 'female', labelKey: 'stay.genderFemale' },
+  { key: 'male', labelKey: 'stay.genderMale' },
+];
+export const MOVE_IN_FILTERS = [
+  { key: 'now', labelKey: 'stay.moveNow' },
+  { key: 'thisMonth', labelKey: 'stay.moveThisMonth' },
+  { key: 'nextMonth', labelKey: 'stay.moveNextMonth' },
+];
+
+const pad2 = (n) => String(n).padStart(2, '0');
+const ymd = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+
+// Latest move-in date (YYYY-MM-DD) that satisfies a move-in filter, in local time
+export function moveInLimit(key, now = new Date()) {
+  if (key === 'now') return ymd(now);
+  if (key === 'thisMonth') return ymd(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+  if (key === 'nextMonth') return ymd(new Date(now.getFullYear(), now.getMonth() + 2, 0));
+  return null;
+}
+
+// Nightly prices are compared as a 30-night month
+export const monthlyPrice = (s) => (s.priceUnit === 'night' ? s.price * 30 : s.price);
+
+export function filterStays(list, { type = '', maxPrice = 0, gender = '', moveIn = '' } = {}, now = new Date()) {
+  const limit = moveInLimit(moveIn, now);
+  const out = (list || []).filter((s) => {
+    if (type && s.stayType !== type) return false;
+    if (maxPrice && monthlyPrice(s) > maxPrice) return false;
+    const conds = s.conditions || [];
+    if (gender === 'female' && conds.includes('maleOnly')) return false;
+    if (gender === 'male' && conds.includes('femaleOnly')) return false;
+    if (limit) {
+      const v = s.moveInDate || '';
+      // 'immediate' always qualifies; unparseable legacy text is kept rather than hidden
+      if (/^\d{4}-\d{2}-\d{2}$/.test(v) && v > limit) return false;
+    }
+    return true;
+  });
+  // Open listings first (newest first), then recently taken ones
+  return out.sort((a, b) => {
+    if (a.status !== b.status) return a.status === 'active' ? -1 : 1;
+    return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+  });
+}

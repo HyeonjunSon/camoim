@@ -19,6 +19,8 @@ const TONES: Record<string, { bg: string; fg: string }> = {
   group: { bg: '#FFEDD5', fg: '#C2410C' },
   university_leader: { bg: '#FEF3C7', fg: '#B45309' },
   intro: { bg: '#FCE7F3', fg: '#BE185D' },
+  stay_expiry: { bg: '#FFEDD5', fg: '#C2410C' },
+  stay_closed: { bg: '#F3F4F6', fg: '#52525B' },
 };
 
 function toneFor(type: NotificationType) {
@@ -28,6 +30,7 @@ function toneFor(type: NotificationType) {
 /** Where tapping a notification should land. */
 function hrefFor(n: AppNotification): string | null {
   if (n.roomId) return `/chat/${n.roomId}`;
+  if ((n.type === 'stay_expiry' || n.type === 'stay_closed') && n.refId) return `/stays/${n.refId}`;
   if (n.postId) return `/posts/${n.postId}`;
   return null;
 }

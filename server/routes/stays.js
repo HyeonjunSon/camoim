@@ -10,6 +10,9 @@ const StayBookmark = require('../models/StayBookmark');
 const Report = require('../models/Report');
 const { requireAuth, optionalAuth } = require('../middleware/auth');
 const { geocodeAddress } = require('../utils/geocode');
+const { containsBannedWord } = require('../middleware/systemGuard');
+const Post = require('../models/Post');
+const { listStatusFilter, upsertPostForStay, applyStayStatus } = require('../utils/stayPost');
 
 const router = express.Router();
 
@@ -74,6 +77,11 @@ function formatStay(s, bookmarkedSet, viewer) {
       : { id: s.host, nickname: s.hostNickname || '', verified: false },
     isMine: viewer ? String(s.host?._id || s.host) === String(viewer) : false,
     status: s.status,
+    closedAt: s.closedAt || null,
+    // The board post this listing lives in (generated, or a hand-written legacy post)
+    postId: s.sourcePostId || null,
+    // Host-only: we asked "still available?" and they have not answered yet
+    needsConfirm: !!(viewer && String(s.host?._id || s.host) === String(viewer) && s.status === 'active' && s.remindedAt),
     bookmarkCount: s.bookmarkCount || 0,
     reportCount: s.reportCount || 0,
     createdAt: s.createdAt,
@@ -96,7 +104,9 @@ function sanitizeConditions(input) {
 router.get('/', optionalAuth, async (req, res) => {
   try {
     const { city, type, near } = req.query;
-    const filter = { status: 'active' };
+    // recentClosed=1 (stay board): also return stays filled in the last few days, shown greyed.
+    // Without it (the map, older clients) only open stays come back.
+    const filter = listStatusFilter(req.query.recentClosed === '1');
     if (city) filter.city = city;
     if (type && STAY_TYPES.includes(type)) filter.stayType = type;
 
@@ -163,6 +173,8 @@ router.post('/', requireAuth, async (req, res) => {
     if (!address || !address.trim()) return res.status(400).json({ success: false, message: '주소를 입력해주세요.' });
     const price = Number(req.body.price);
     if (!Number.isFinite(price) || price < 0) return res.status(400).json({ success: false, message: '월세를 입력해주세요.' });
+    const banned = await containsBannedWord(`${title} ${req.body.description || ''}`);
+    if (banned) return res.status(400).json({ success: false, code: 'BANNED_WORD', message: `금지어가 포함되어 있어요: ${banned}` });
 
     const images = Array.isArray(req.body.images) ? req.body.images.filter((u) => typeof u === 'string').slice(0, 8) : [];
     const doc = {
@@ -184,6 +196,7 @@ router.post('/', requireAuth, async (req, res) => {
       host: req.user.id,
       hostNickname: req.user.nickname || '',
       status: 'active',
+      confirmedAt: new Date(),
     };
     // Link back to the source roomrent post, to keep the filled status in sync
     if (req.body.sourcePostId && mongoose.isValidObjectId(req.body.sourcePostId)) {
@@ -199,6 +212,9 @@ router.post('/', requireAuth, async (req, res) => {
     }
 
     const created = await StayListing.create(doc);
+    // The listing is also a roomrent board post (generated unless it came from a hand-written one).
+    // A failure here must not lose the listing the host just filled in.
+    try { await upsertPostForStay(created); } catch (e) { console.error('POST /stays post sync', e); }
     const full = await StayListing.findById(created._id).populate('host', 'nickname verified').lean();
     res.status(201).json({ success: true, data: formatStay(full, null, req.user.id), located: !!geo });
   } catch (err) {
@@ -214,11 +230,7 @@ router.get('/:id', optionalAuth, async (req, res) => {
     const s = await StayListing.findById(req.params.id).populate('host', 'nickname verified').lean();
     if (!s) return res.status(404).json({ success: false, message: '숙소를 찾을 수 없습니다.' });
 
-    const isOwner = req.user && String(s.host?._id || s.host) === String(req.user.id);
-    if (s.status !== 'active' && !isOwner && req.user?.role !== 'admin') {
-      return res.status(404).json({ success: false, message: '숙소를 찾을 수 없습니다.' });
-    }
-
+    // Filled stays stay viewable (shown as filled) so links from the board and old chats still work
     const bmSet = await bookmarkedSetFor(req.user?.id);
     res.json({ success: true, data: formatStay(s, bmSet, req.user?.id) });
   } catch (err) {
@@ -238,6 +250,8 @@ router.put('/:id', requireAuth, async (req, res) => {
     }
 
     const b = req.body;
+    const banned = await containsBannedWord(`${b.title || ''} ${b.description || ''}`);
+    if (banned) return res.status(400).json({ success: false, code: 'BANNED_WORD', message: `금지어가 포함되어 있어요: ${banned}` });
     if (b.title != null) s.title = String(b.title).trim().slice(0, 100);
     if (STAY_TYPES.includes(b.stayType)) s.stayType = b.stayType;
     if (Number.isFinite(Number(b.price))) s.price = Math.max(0, Number(b.price));
@@ -262,7 +276,10 @@ router.put('/:id', requireAuth, async (req, res) => {
       }
     }
 
+    s.confirmedAt = new Date(); // Editing counts as "still current"
+    s.remindedAt = null;
     await s.save();
+    try { await upsertPostForStay(s); } catch (e) { console.error('PUT /stays post sync', e); }
     const full = await StayListing.findById(s._id).populate('host', 'nickname verified').lean();
     res.json({ success: true, data: formatStay(full, null, req.user.id) });
   } catch (err) {
@@ -275,18 +292,40 @@ router.put('/:id', requireAuth, async (req, res) => {
 router.put('/:id/status', requireAuth, async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ success: false, message: '숙소를 찾을 수 없습니다.' });
-    const s = await StayListing.findById(req.params.id).select('host status');
+    const s = await StayListing.findById(req.params.id);
     if (!s) return res.status(404).json({ success: false, message: '숙소를 찾을 수 없습니다.' });
     if (String(s.host) !== String(req.user.id) && req.user.role !== 'admin') {
       return res.status(403).json({ success: false, message: '권한이 없습니다.' });
     }
     const next = req.body.status === 'closed' ? 'closed' : 'active';
-    s.status = next;
-    await s.save();
+    await applyStayStatus(s, next, 'host');
     res.json({ success: true, status: next });
   } catch (err) {
     console.error('PUT /stays/:id/status', err);
     res.status(500).json({ success: false, message: '상태 변경에 실패했습니다.' });
+  }
+});
+
+// ── POST /api/stays/:id/confirm ── host answers "still available" (resets the expiry clock) ──
+router.post('/:id/confirm', requireAuth, async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ success: false, message: '숙소를 찾을 수 없습니다.' });
+    const s = await StayListing.findById(req.params.id);
+    if (!s) return res.status(404).json({ success: false, message: '숙소를 찾을 수 없습니다.' });
+    if (String(s.host) !== String(req.user.id) && req.user.role !== 'admin') {
+      return res.status(403).json({ success: false, message: '권한이 없습니다.' });
+    }
+    if (s.status !== 'active') {
+      await applyStayStatus(s, 'active', 'host'); // Confirming a closed stay reopens it
+    } else {
+      s.confirmedAt = new Date();
+      s.remindedAt = null;
+      await s.save();
+    }
+    res.json({ success: true, status: 'active' });
+  } catch (err) {
+    console.error('POST /stays/:id/confirm', err);
+    res.status(500).json({ success: false, message: '확인 처리에 실패했습니다.' });
   }
 });
 
@@ -299,6 +338,8 @@ router.delete('/:id', requireAuth, async (req, res) => {
     if (String(s.host) !== String(req.user.id) && req.user.role !== 'admin') {
       return res.status(403).json({ success: false, message: '삭제 권한이 없습니다.' });
     }
+    // The generated board post goes with it (a hand-written legacy post is left alone)
+    await Post.deleteMany({ stayId: s._id });
     await StayBookmark.deleteMany({ stayId: s._id });
     await Report.deleteMany({ targetType: 'stay', targetId: s._id });
     await s.deleteOne();

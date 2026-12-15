@@ -25,6 +25,8 @@ import {
   prefixText,
 } from '@/lib/boards';
 import { getI18n } from '@/lib/i18n/server';
+import StayBoard, { parseStayFilters } from '@/components/StayBoard';
+import type { Stay } from '@/lib/types';
 import type { BoardPostsResponse } from '@/lib/posts';
 
 const PER_PAGE = 20;
@@ -79,6 +81,20 @@ export default async function BoardFeedPage({ params, searchParams }: Params) {
   // Second line behind the middleware, for a forged or expired cookie.
   if (isPrivateBoard(board.slug, board.isUniversityBoard) && !user) {
     redirect(`/login?next=${encodeURIComponent(`/boards/${slug}`)}`);
+  }
+
+  // The roomrent board is listing-driven: the stay form writes both the board post and the
+  // map pin, so the board shows the listings themselves (with filters and "taken" badges).
+  if (board.slug === 'roomrent') {
+    const stays = await apiFetch<Stay[]>('/stays?recentClosed=1');
+    return (
+      <div className="mx-auto flex max-w-[1240px] flex-wrap items-start gap-6 px-4 pb-16 pt-7 sm:px-6">
+        <BoardRail boards={boards} activeSlug={board.slug} />
+        <main className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
+          <StayBoard board={board} stays={stays} filters={parseStayFilters(sp)} lang={lang} m={m} />
+        </main>
+      </div>
+    );
   }
 
   const page = Math.max(1, Number(one(sp.page)) || 1);

@@ -521,9 +521,10 @@ export const uploadBusinessImage = async (asset, onProgress) => {
 };
 
 // Stay map — a user-run marketplace
-export const getStays = ({ city, type, near } = {}) => {
+export const getStays = ({ city, type, near, recentClosed } = {}) => {
   const params = new URLSearchParams();
   if (city) params.set('city', city);
+  if (recentClosed) params.set('recentClosed', '1'); // Stay board: also listings taken in the last few days
   if (type && type !== 'all') params.set('type', type);
   if (near) params.set('near', near); // "lng,lat"
   const q = params.toString();
@@ -536,6 +537,7 @@ export const createStay = (data) => request('POST', '/stays', data);
 export const updateStay = (id, data) => request('PUT', `/stays/${id}`, data);
 export const deleteStay = (id) => request('DELETE', `/stays/${id}`);
 export const setStayStatus = (id, status) => request('PUT', `/stays/${id}/status`, { status });
+export const confirmStay = (id) => request('POST', `/stays/${id}/confirm`);
 export const toggleStayBookmark = (id) => request('POST', `/stays/${id}/bookmark`);
 export const reportStay = (id, reason) => request('POST', `/stays/${id}/report`, { reason });
 

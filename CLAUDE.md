@@ -207,10 +207,10 @@ DECISIONS.md의 트레이드오프는 사실과 어긋나면 역효과가 난다
 ## 🧪 테스트 & CI
 
 ```bash
-npm test             # 클라이언트 Jest (111 tests)
-npm run test:server  # 서버 Jest — 유닛 + 통합 (168 tests)
+npm test             # 클라이언트 Jest (116 tests)
+npm run test:server  # 서버 Jest — 유닛 + 통합 (183 tests)
 npm run test:all     # 둘 다
-cd web && nvm use && npm test   # 웹 (Node 내장 러너, 43 tests)
+cd web && nvm use && npm test   # 웹 (Node 내장 러너, 47 tests)
 ```
 
 - 상세: [docs/TESTING.md](docs/TESTING.md), E2E: [.maestro/README.md](.maestro/README.md)
@@ -498,6 +498,22 @@ cd web && nvm use && npm test   # 웹 (Node 내장 러너, 43 tests)
 - 웹: `/groups/[id]/rides`, `/rides/new`, `/rides/[rideId]`, `/rides/[rideId]/edit` — `proxy.ts`가 로그인 게이트,
   `lib/rideGroup.ts`가 기능 없음 404 / 비멤버는 모임 페이지로 redirect
 - 한계: 카풀 글 단독 신고 불가 (`Report.targetType`에 ride 없음 → 유저 신고 + 관리자 삭제로 대응)
+
+### 룸렌트 게시판 = 숙소 매물 (StayListing ↔ Post, 2026-12)
+- **룸렌트 게시판엔 자유 글쓰기가 없다** — `POST /api/posts`가 `roomrent` 보드면 400 `USE_STAY_FORM`.
+  숙소 등록 양식(`POST /api/stays`) 하나로 **지도 핀 + 게시판 글**이 같이 생긴다 (`utils/stayPost.js`의 `upsertPostForStay`)
+  - 생성된 글은 `Post.stayId`를 가진다. 매물 수정 → 글 본문 재생성, 어느 쪽을 지워도 둘 다 삭제
+  - 예전 손글씨 글은 `StayListing.sourcePostId`로만 연결 (상태만 동기화, 본문은 안 건드림)
+  - 마감은 양방향: 숙소 `status` ↔ 글 `tradeStatus` (`applyStayStatus`)
+- **자동 정리** (`utils/stayExpiry.js`, 6시간마다): 30일간 확인 없으면 "아직 방 있나요?" 알림(`stay_expiry`) →
+  15일 더 무응답이면 자동 마감(`stay_closed`). "아직 있어요"(`POST /stays/:id/confirm`)·수정·다시 열기가 시계를 리셋
+- 게시판 화면은 `/stays?recentClosed=1`을 한 번 받아 **클라이언트에서 필터** (유형·가격·성별·입주). 마감 3일 이내 매물은 회색으로 남는다.
+  지도(`?recentClosed` 없음)와 구버전 앱은 기존처럼 열린 매물만 받는다
+  - 앱: `BoardFeedScreen`이 slug `roomrent`면 `StayBoardScreen`을 렌더. 웹: `/boards/roomrent`가 `StayBoard`
+  - 필터 로직 2곳 동기화: `src/constants/stays.js` `filterStays` ↔ `web/src/lib/stays.ts` (웹은 토론토 날짜 기준)
+- 마감된 매물 상세는 누구나 볼 수 있다 (예전엔 404) — 채팅 버튼 대신 "마감된 방이에요"
+- 기존 매물 연결 스크립트: `cd server && railway run node scripts/linkStaysToPosts.js [--apply]` (기본 dry run)
+- 부동산 매매/전세 게시판은 범위 밖 (일반 게시판 그대로)
 
 ### 학교 동아리 (Group.university 필드)
 - 비어있으면 일반 모임, 값 있으면 학교 한정

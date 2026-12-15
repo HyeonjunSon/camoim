@@ -489,29 +489,14 @@ export default function CreatePostScreen({ route, navigation }) {
         // Clean up the draft once the post succeeds
         if (currentDraftId) { try { await deleteDraft(currentDraftId); } catch {} }
 
-        // New room-rent post → offer to list it on the map as a stay
-        const isRoomrent = !isEditMode && (boardSlug === 'roomrent' || /(^|-)roomrent$/.test(boardSlug || ''));
-        if (isRoomrent && data.data?.id) {
-          Alert.alert(
-            t('stay.listPromptTitle'),
-            t('stay.listPromptMsg'),
-            [
-              { text: t('stay.listPromptLater'), style: 'cancel', onPress: () => navigation.goBack() },
-              {
-                text: t('stay.listPromptGo'),
-                onPress: () => {
-                  navigation.goBack();
-                  navigation.navigate('StayCreate', {
-                    prefill: { title: trimmedTitle, city: selectedCity || '', images: [], content: html, sourcePostId: data.data.id },
-                  });
-                },
-              },
-            ],
-            { cancelable: false }
-          );
-        } else {
-          navigation.goBack();
-        }
+        navigation.goBack();
+      } else if (data.code === 'USE_STAY_FORM') {
+        // The roomrent board only takes listings (stay form → board post + map pin)
+        postedRef.current = true;
+        Alert.alert(t('stay.registerTitle'), t('stay.useStayForm'), [
+          { text: t('biz.cancel'), style: 'cancel' },
+          { text: t('stay.useStayFormGo'), onPress: () => { navigation.goBack(); navigation.navigate('StayCreate', {}); } },
+        ]);
       } else Alert.alert(t('common.error'), data.message || t('post.requestFailed'));
     } catch (e) {
       Alert.alert(t('common.error'), t('post.requestFailedRetry'));

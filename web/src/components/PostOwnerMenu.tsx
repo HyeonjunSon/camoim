@@ -86,7 +86,7 @@ export default function PostOwnerMenu({ post }: { post: PostDetail }) {
             role="menu"
             className="absolute right-0 z-20 mt-1 w-48 overflow-hidden rounded-control border border-line-soft bg-surface shadow-lg"
           >
-            <a role="menuitem" href={`/posts/${post.id}/edit`} className={item}>
+            <a role="menuitem" href={post.stayGenerated && post.stayId ? `/stays/${post.stayId}/edit` : `/posts/${post.id}/edit`} className={item}>
               {m.common.edit}
             </a>
             {tradeBoard ? (

@@ -152,6 +152,8 @@ export default function BoardListScreen({ navigation }) {
 
   function handleWriteSelect(board) {
     setWriteModalVisible(false);
+    // Roomrent posts come from the listing form (it writes the board post and the map pin)
+    if (board.slug === 'roomrent') { navigation.navigate('StayCreate', {}); return; }
     navigation.navigate('CreatePost', { boardId: board.id, boardSlug: board.slug, boardName: getBoardName(board.slug, board.name, t) });
   }
 

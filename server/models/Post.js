@@ -26,6 +26,9 @@ const postSchema = new mongoose.Schema({
   tradeStatus: { type: String, enum: ['selling', 'sold'], default: 'selling', index: true },
   // Title prefix (말머리), a key from BOARD_PREFIXES in constants/boards.js. '' = none
   prefix: { type: String, default: '' },
+  // Set on posts generated from a stay listing (roomrent board). The listing is the source of truth:
+  // editing the stay rewrites this post, deleting either deletes both. Hand-written posts keep null.
+  stayId: { type: mongoose.Schema.Types.ObjectId, ref: 'StayListing', default: null, index: true },
 }, { timestamps: true });
 
 // Exactly one of boardId / groupId must be present

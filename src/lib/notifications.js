@@ -69,7 +69,7 @@ export async function registerForPushNotifications() {
 export function addNotificationResponseListener(onNavigate) {
   return Notifications.addNotificationResponseReceivedListener(response => {
     const data = response.notification.request.content.data;
-    if (data?.postId || data?.noticeId || data?.roomId) {
+    if (data?.postId || data?.noticeId || data?.roomId || data?.stayId) {
       onNavigate(data);
     }
   });

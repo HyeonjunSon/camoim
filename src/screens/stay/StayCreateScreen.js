@@ -115,26 +115,16 @@ export default function StayCreateScreen({ navigation, route }) {
         if (editing) {
           Alert.alert(t('stay.addedTitle'), t('stay.updatedMsg'), [okBtn]);
         } else {
-          // When listed from a board post, offer a button that jumps straight to the map (stay mode)
-          const fromPost = !!prefill;
-          const mapBtn = {
-            text: t('stay.viewOnMap'),
-            onPress: () => {
-              navigation.goBack();
-              navigation.navigate('Map', { screen: 'BusinessMap', params: { category: 'stay' } });
-            },
-          };
-          Alert.alert(
-            t('stay.addedTitle'),
-            res.located === false ? t('stay.addedNoGeo') : t('stay.addedMsg'),
-            fromPost ? [okBtn, mapBtn] : [okBtn]
-          );
+          // Land on the new listing — it is now on the roomrent board and the map
+          navigation.replace('StayDetail', { id: res.data.id });
+          Alert.alert(t('stay.addedTitle'), res.located === false ? t('stay.addedNoGeo') : t('stay.addedMsg'));
         }
       } else {
         Alert.alert(t('biz.errorTitle'), t('stay.saveFail'));
       }
-    } catch {
-      Alert.alert(t('biz.errorTitle'), t('stay.saveFail'));
+    } catch (e) {
+      // Server validation messages (banned word, missing address…) are user-facing Korean text
+      Alert.alert(t('biz.errorTitle'), e?.message || t('stay.saveFail'));
     } finally {
       setSubmitting(false);
     }

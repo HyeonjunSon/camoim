@@ -1,6 +1,6 @@
 // Stay detail — photos, details, approximate location map, host, and chat enquiry
 // The server withholds the exact address and coordinates, so only an approximate circle is drawn.
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import {
   View, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Dimensions,
 } from 'react-native';
@@ -17,7 +17,8 @@ import { useLang } from '../../context/LangContext';
 import { useAuth } from '../../context/AuthContext';
 import { stayTypeOf, stayCondOf, STAY_ACCENT, formatPrice, htmlToPlain, formatMoveIn, priceUnitKey } from '../../constants/stays';
 import { STAY_REPORT_REASONS } from '../../constants/stays';
-import { getStay, toggleStayBookmark, setStayStatus, deleteStay, reportStay, startChat } from '../../lib/api';
+import { getStay, toggleStayBookmark, setStayStatus, deleteStay, reportStay, startChat, confirmStay } from '../../lib/api';
+import { useFocusEffect } from '@react-navigation/native';
 
 const W = Dimensions.get('window').width;
 
@@ -48,7 +49,8 @@ export default function StayDetailScreen({ navigation, route }) {
     }
   }, [stayId, navigation, t]);
 
-  useEffect(() => { if (stayId) load(); }, [load, stayId]);
+  // Reload on focus so an edit made in the form shows up when coming back
+  useFocusEffect(useCallback(() => { if (stayId) load(); }, [load, stayId]));
 
   const isMine = stay?.isMine || (user && stay?.host?.id && String(stay.host.id) === String(user.id));
 
@@ -86,6 +88,31 @@ export default function StayDetailScreen({ navigation, route }) {
     try { await setStayStatus(stay.id, next); }
     catch { setStay((s) => ({ ...s, status: stay.status })); }
   }, [stay]);
+
+  // Answer to the 30-day "still available?" nudge
+  const onConfirm = useCallback(async () => {
+    try {
+      await confirmStay(stay.id);
+      setStay((s) => ({ ...s, needsConfirm: false, status: 'active' }));
+      Alert.alert(t('stay.confirmDone'));
+    } catch { Alert.alert(t('biz.errorTitle'), t('stay.saveFail')); }
+  }, [stay, t]);
+  const onMarkTaken = useCallback(async () => {
+    setStay((s) => ({ ...s, status: 'closed', needsConfirm: false }));
+    try { await setStayStatus(stay.id, 'closed'); }
+    catch { setStay((s) => ({ ...s, status: 'active' })); }
+  }, [stay]);
+
+  // The board post (full write-up + comments). The map and my-page tabs have no post screen,
+  // so from there it opens in the home tab's stack.
+  const canOpenPost = !!stay?.postId;
+  const openPost = useCallback(() => {
+    if (navigation.getState?.()?.routeNames?.includes('BoardPostDetail')) {
+      navigation.navigate('BoardPostDetail', { postId: stay.postId });
+    } else {
+      navigation.navigate('Home', { screen: 'BoardPostDetail', params: { postId: stay.postId } });
+    }
+  }, [navigation, stay?.postId]);
 
   const onDelete = useCallback(() => {
     Alert.alert(t('stay.deleteTitle'), t('stay.deleteMsg'), [
@@ -158,6 +185,22 @@ export default function StayDetailScreen({ navigation, route }) {
           )}
         </View>
 
+        {/* Host: we asked "still available?" */}
+        {isMine && stay.needsConfirm && (
+          <View style={styles.confirmCard}>
+            <Text style={styles.confirmTitle}>{t('stay.confirmTitle')}</Text>
+            <Text style={styles.confirmMsg}>{t('stay.confirmMsg')}</Text>
+            <View style={styles.confirmBtns}>
+              <TouchableOpacity style={[styles.confirmBtn, styles.confirmBtnPrimary]} onPress={onConfirm} activeOpacity={0.85} testID="stay-confirm-yes">
+                <Text style={styles.confirmBtnPrimaryText}>{t('stay.confirmYes')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.confirmBtn} onPress={onMarkTaken} activeOpacity={0.85}>
+                <Text style={styles.confirmBtnText}>{t('stay.confirmNo')}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+
         {/* Title block */}
         <View style={{ padding: 16 }}>
           <View style={styles.badgeRow}>
@@ -176,6 +219,18 @@ export default function StayDetailScreen({ navigation, route }) {
             <Text style={styles.price}>{formatPrice(stay.price)}</Text>
             <Text style={styles.priceUnit}>{t(priceUnitKey(stay.priceUnit))}</Text>
           </View>
+          {/* The board post holds the full write-up and the comments — surface it near the top */}
+          {canOpenPost && (
+            <TouchableOpacity style={styles.postCard} activeOpacity={0.8}
+              onPress={openPost}>
+              <Ionicons name="document-text" size={20} color={STAY_ACCENT} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.postCardTitle}>{t('stay.viewPost')}</Text>
+                <Text style={styles.postCardSub} numberOfLines={1}>{t('stay.viewPostSub')}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={17} color={STAY_ACCENT} />
+            </TouchableOpacity>
+          )}
           {stay.conditions?.length > 0 && (
             <View style={styles.condRow}>
               {stay.conditions.map((k) => {
@@ -267,6 +322,11 @@ export default function StayDetailScreen({ navigation, route }) {
             <TouchableOpacity style={styles.ctaBookmark} activeOpacity={0.8} onPress={onBookmark}>
               <Ionicons name={stay.bookmarked ? 'star' : 'star-outline'} size={21} color={stay.bookmarked ? '#F59E0B' : colors.textSecondary} />
             </TouchableOpacity>
+            {stay.status !== 'active' ? (
+              <View style={[styles.ctaMain, styles.ctaDisabled]}>
+                <Text style={styles.ctaMainText}>{t('stay.closedForGuest')}</Text>
+              </View>
+            ) : (
             <TouchableOpacity style={styles.ctaMain} activeOpacity={0.9} onPress={onChat} disabled={busy}>
               {busy ? <ActivityIndicator size="small" color="#FFFFFF" /> : (
                 <>
@@ -275,6 +335,7 @@ export default function StayDetailScreen({ navigation, route }) {
                 </>
               )}
             </TouchableOpacity>
+            )}
           </>
         )}
       </View>
@@ -317,6 +378,28 @@ const createStyles = (colors) => StyleSheet.create({
   badgeRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   typeBadge: { borderRadius: 999, paddingVertical: 4, paddingHorizontal: 10 },
   typeBadgeText: { fontSize: 12, fontWeight: '700' },
+  postCard: {
+    flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12,
+    paddingHorizontal: 14, paddingVertical: 11, borderRadius: 12,
+    backgroundColor: STAY_ACCENT + '12', borderWidth: 1, borderColor: STAY_ACCENT + '33',
+  },
+  postCardTitle: { fontSize: 14, fontWeight: '700', color: STAY_ACCENT },
+  postCardSub: { fontSize: 12, color: colors.textSecondary, marginTop: 1 },
+  confirmCard: {
+    margin: 16, marginBottom: 0, padding: 14, borderRadius: 14,
+    backgroundColor: '#FFF7ED', borderWidth: 1, borderColor: '#FED7AA',
+  },
+  confirmTitle: { fontSize: 15, fontWeight: '800', color: '#9A3412' },
+  confirmMsg: { fontSize: 13, color: '#9A3412', marginTop: 3 },
+  confirmBtns: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  confirmBtn: {
+    flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 10,
+    backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#FED7AA',
+  },
+  confirmBtnPrimary: { backgroundColor: '#EA580C', borderColor: '#EA580C' },
+  confirmBtnText: { fontSize: 14, fontWeight: '700', color: '#9A3412' },
+  confirmBtnPrimaryText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
+  ctaDisabled: { backgroundColor: '#A1A1AA' },
   statusBadge: { borderRadius: 999, paddingVertical: 4, paddingHorizontal: 10 },
   statusText: { fontSize: 12, fontWeight: '700' },
   title: { fontSize: 21, fontWeight: '800', color: colors.text, letterSpacing: -0.3, marginTop: 10 },

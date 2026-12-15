@@ -6,10 +6,11 @@ import BookmarkToggle from '@/components/BookmarkToggle';
 import SimpleReportButton from '@/components/SimpleReportButton';
 import StartChatButton from '@/components/StartChatButton';
 import StayStatusToggle from '@/components/StayStatusToggle';
+import StayConfirmCard from '@/components/StayConfirmCard';
 import { ApiError, apiFetch, apiFetchOrNull } from '@/lib/api';
 import { getCurrentUser } from '@/lib/user';
 import { cityLabel } from '@/lib/boards';
-import { STAY_REPORT_REASONS, STAY_TYPE_COLORS, STAY_TYPE_LABELS, conditionLabel, stayPrice, stayTypeLabel } from '@/lib/stays';
+import { STAY_REPORT_REASONS, STAY_TYPE_COLORS, STAY_TYPE_LABELS, conditionLabel, moveInText, stayPrice, stayTypeLabel } from '@/lib/stays';
 import { getI18n } from '@/lib/i18n/server';
 import { timeAgo } from '@/lib/format';
 import type { StayDetail } from '@/lib/types';
@@ -63,9 +64,10 @@ export default async function StayDetailPage({ params }: Props) {
 
         <section className="overflow-hidden rounded-card border border-line-soft bg-surface">
           {stay.images.length > 0 ? (
-            <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+            // One photo spans the full width instead of leaving an empty half
+            <div className={`grid grid-cols-1 gap-1 ${stay.images.length > 1 ? 'sm:grid-cols-2' : ''}`}>
               {stay.images.slice(0, 4).map((src) => (
-                <div key={src} className="relative aspect-[4/3] bg-shade">
+                <div key={src} className={`relative bg-shade ${stay.images.length > 1 ? 'aspect-[4/3]' : 'aspect-[16/9]'}`}>
                   <Image src={src} alt="" fill sizes="(max-width: 640px) 100vw, 420px" className="object-cover" />
                 </div>
               ))}
@@ -90,6 +92,23 @@ export default async function StayDetailPage({ params }: Props) {
             <h1 className="mt-3 text-[26px] leading-[1.35] font-bold -tracking-[0.5px]">{stay.title}</h1>
             <p className="mt-2 text-2xl font-bold">{stayPrice(stay.price, stay.priceUnit, lang)}</p>
 
+            {/* The board post holds the full write-up and the comments — surface it near the top */}
+            {stay.postId ? (
+              // prefetch off: opening a post bumps its view count
+              <Link
+                href={`/posts/${stay.postId}`}
+                prefetch={false}
+                className="mt-4 flex items-center gap-3 rounded-[12px] border border-[#D8D6F4] bg-brand-tint-soft px-4 py-3 hover:bg-brand-tint"
+              >
+                <span aria-hidden className="text-xl">📝</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-bold text-brand-ink-hover">{m.viewPost}</span>
+                  <span className="block text-[13px] text-ink-3">{m.viewPostSub}</span>
+                </span>
+                <span aria-hidden className="text-lg text-brand-ink-hover">›</span>
+              </Link>
+            ) : null}
+
             <dl className="mt-5 flex flex-col gap-2.5 border-t border-line-faint pt-5 text-[15px]">
               {stay.neighborhood ? (
                 <div className="flex gap-3">
@@ -100,7 +119,11 @@ export default async function StayDetailPage({ params }: Props) {
               {stay.moveInDate ? (
                 <div className="flex gap-3">
                   <dt className="w-20 shrink-0 text-muted">{m.moveIn}</dt>
-                  <dd>{stay.moveInDate}</dd>
+                  {/* Stored as 'YYYY-MM-DD' or 'immediate' — never show the raw key */}
+                  <dd>
+                    {moveInText(stay.moveInDate, lang, m.immediate)}
+                    {stay.availableUntil ? ` ~ ${moveInText(stay.availableUntil, lang, m.immediate)}` : ''}
+                  </dd>
                 </div>
               ) : null}
               {stay.minLeaseMonths > 0 ? (
@@ -145,6 +168,8 @@ export default async function StayDetailPage({ params }: Props) {
               {m.privacyNote}
             </p>
 
+            {stay.isMine && stay.needsConfirm ? <StayConfirmCard stayId={stay.id} /> : null}
+
             <div className="mt-5 flex flex-wrap items-center gap-2">
               {stay.isMine ? (
                 <>
@@ -156,6 +181,10 @@ export default async function StayDetailPage({ params }: Props) {
                   </Link>
                   <StayStatusToggle stayId={stay.id} status={stay.status} />
                 </>
+              ) : filled ? (
+                <p className="flex h-11 min-w-[220px] flex-1 items-center justify-center rounded-control bg-shade text-[14.5px] font-semibold text-muted">
+                  {m.closedForGuest}
+                </p>
               ) : (
                 <div className="min-w-[220px] flex-1">
                   <StartChatButton
@@ -183,6 +212,7 @@ export default async function StayDetailPage({ params }: Props) {
                 </div>
               ) : null}
             </div>
+
 
             <p className="mt-4 text-[12.5px] text-muted">
               <Link href={`/users/${stay.host.id}`} className="font-semibold text-ink-3 hover:underline">

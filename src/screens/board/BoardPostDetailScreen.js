@@ -24,7 +24,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { useTheme } from '../../context/ThemeContext';
 import { colors } from '../../constants/colors'
-import { getPost, getComments, addComment, reportPost, pinComment, deleteComment, editComment, likePost, deletePost, bookmarkPost, pinPost, setBlock, setTradeStatus, getStayByPost } from '../../lib/api';
+import { getPost, getComments, addComment, reportPost, pinComment, deleteComment, editComment, likePost, deletePost, bookmarkPost, pinPost, setBlock, setTradeStatus, getStay } from '../../lib/api';
 import { track } from '../../lib/analytics';
 import { getPrefixLabel, isTradeBoard, getTradeLabel, getTradeChangeLabel } from '../../constants/boards';
 import { formatTime } from '../../lib/time';
@@ -480,16 +480,11 @@ export default function BoardPostDetailScreen({ route, navigation }) {
   // Room-rent and homestay posts can become a map stay (author only). Both the global roomrent board and school roomrent boards.
   const isRoomrentBoard = post?.boardSlug === 'roomrent' || String(post?.boardSlug || '').endsWith('-roomrent');
   // The stay id already created from this post, if any (present → "view", absent → "list it")
-  const [linkedStayId, setLinkedStayId] = useState(null);
-  useFocusEffect(useCallback(() => {
-    let alive = true;
-    if (isPostAuthor && isRoomrentBoard && post?.id) {
-      getStayByPost(post.id).then((r) => { if (alive && r?.success) setLinkedStayId(r.stayId || null); }).catch(() => {});
-    }
-    return () => { alive = false; };
-  }, [isPostAuthor, isRoomrentBoard, post?.id]));
-  // Hide the create button once filled and not yet listed. Once listed, "view" shows regardless of status
-  const showStayCta = isPostAuthor && isRoomrentBoard && (linkedStayId || post?.tradeStatus !== 'sold');
+  // The map listing behind this post — the detail response carries it for everyone
+  // (generated listing posts, and legacy posts the author later listed)
+  const linkedStayId = post?.stayId || null;
+  // Author of a legacy roomrent post with no listing yet: offer to list it (hidden once filled)
+  const showStayCta = !!linkedStayId || (isPostAuthor && isRoomrentBoard && post?.tradeStatus !== 'sold');
   const listOnStayMap = () => {
     // Open within the current tab stack, leaving the map tab alone (this used to pin the map tab to StayCreate)
     navigation.navigate('StayCreate', {
@@ -610,7 +605,14 @@ export default function BoardPostDetailScreen({ route, navigation }) {
     const handle = (idx) => {
       const action = opts[idx];
       if (action === L.share) handleSharePost();
-      else if (action === L.edit) navigation.navigate('EditPost', { editPost: post });
+      else if (action === L.edit) {
+        // Listing posts are rewritten from the listing, so they are edited through the stay form
+        if (post.stayGenerated && post.stayId) {
+          getStay(post.stayId)
+            .then((r) => { if (r?.success) navigation.navigate('StayCreate', { stay: r.data }); })
+            .catch(() => Alert.alert(t('common.error'), t('stay.loadFail')));
+        } else navigation.navigate('EditPost', { editPost: post });
+      }
       else if (action === L.pin || action === L.unpin) togglePin();
       else if (action === L.del) confirmDeletePost();
       else if (action === L.report) showReportSheet();
@@ -726,7 +728,7 @@ export default function BoardPostDetailScreen({ route, navigation }) {
               onPress={linkedStayId ? () => navigation.navigate('StayDetail', { id: linkedStayId }) : listOnStayMap}
             >
               <Ionicons name={linkedStayId ? 'bed' : 'map'} size={15} color="#3B82F6" />
-              <Text style={styles.listMapBtnText}>{linkedStayId ? t('stay.viewMyListing') : t('stay.listFromPost')}</Text>
+              <Text style={styles.listMapBtnText}>{linkedStayId ? t('stay.viewStay') : t('stay.listFromPost')}</Text>
               <Ionicons name="chevron-forward" size={14} color="#3B82F6" style={{ marginLeft: 'auto' }} />
             </TouchableOpacity>
           )}

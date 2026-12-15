@@ -16,6 +16,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { getBoardPosts } from '../../lib/api';
 import PostCard from '../../components/PostCard';
 import CustomHeader from '../../components/CustomHeader';
+import StayBoardScreen from '../stay/StayBoardScreen';
 import { useLang } from '../../context/LangContext';
 import { isTradeBoard, getTradeLabel, getBoardPrefixes } from '../../constants/boards';
 
@@ -31,7 +32,14 @@ const LOCAL_BOARD_SLUGS = ['market', 'jobs', 'roomrent', 'car', 'giveaway', 'rea
 import { CITIES } from '../../constants/cities';
 
 
-export default function BoardFeedScreen({ route, navigation }) {
+// The roomrent board is listing-driven (stay form → board + map), so it gets its own screen
+export default function BoardFeedScreen(props) {
+  const { boardSlug, boardName } = props.route?.params ?? {};
+  if (boardSlug === 'roomrent') return <StayBoardScreen navigation={props.navigation} title={boardName} />;
+  return <PostBoardFeedScreen {...props} />;
+}
+
+function PostBoardFeedScreen({ route, navigation }) {
   const { colors } = useTheme();
   const styles = createStyles(colors);
 

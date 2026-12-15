@@ -34,6 +34,7 @@ router.get('/', requireAuth, async (req, res) => {
       isRead: n.isRead,
       postId: n.postId,
       roomId: n.roomId,
+      refId: n.refId, // Stay notifications point at the listing
       createdAt: n.createdAt,
     }));
 

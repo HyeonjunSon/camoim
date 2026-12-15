@@ -238,6 +238,7 @@ async function cleanupLegacyMeetupInfoBoards() {
 }
 
 const { startVerifyCleanupJob } = require('./utils/verifyCleanup');
+const { startStayExpiryJob } = require('./utils/stayExpiry');
 
 connectDB().then(async () => {
   await seedBoards();
@@ -248,6 +249,7 @@ connectDB().then(async () => {
   const io = initSocket(httpServer);
   app.set('io', io); // Routes reach this via req.app.get('io')
   startVerifyCleanupJob(); // Cron: delete verification documents after 90 days
+  startStayExpiryJob(); // Cron: nudge stale stay listings, then auto-close them
   httpServer.listen(PORT, () => {
     console.log(`🚀 서버 시작: http://localhost:${PORT}`);
   });

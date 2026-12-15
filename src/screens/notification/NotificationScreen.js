@@ -25,6 +25,8 @@ import EmptyState from '../../components/EmptyState';
 
 // Icon, background and accent per notification type — keeps the design consistent
 const buildTypeMeta = (colors) => ({
+  stay_expiry: { iconName: 'home', bg: '#FFEDD5', color: '#EA580C', labelKey: 'notif.catStay' },
+  stay_closed: { iconName: 'home', bg: '#F1F1F4', color: '#71717A', labelKey: 'notif.catStay' },
   comment: {
     iconName: 'chatbubble-ellipses',
     bg: '#DBEAFE',         // Light blue
@@ -228,6 +230,8 @@ export default function NotificationScreen() {
       navigation.navigate('Home', { screen: 'IntroScreen', params: { initialTab: 'received' } });
     } else if (notification.type === 'intro_accepted' && notification.postId) {
       navigation.navigate('Home', { screen: 'IntroDetail', params: { introId: notification.postId } });
+    } else if ((notification.type === 'stay_expiry' || notification.type === 'stay_closed') && notification.refId) {
+      navigation.navigate('Home', { screen: 'StayDetail', params: { id: notification.refId } });
     } else if (notification.postId) {
       navigation.navigate('Home', { screen: 'PostDetail', params: { postId: notification.postId } });
     }

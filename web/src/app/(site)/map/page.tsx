@@ -25,6 +25,8 @@ type Props = {
     category?: string;
     type?: string;
     near?: string;
+    /** Open this stay's preview card (links from the home screen's stays card) */
+    stay?: string;
   }>;
 };
 
@@ -43,7 +45,8 @@ function safeNear(value: string | undefined): string | null {
 export default async function MapPage({ searchParams }: Props) {
   const sp = await searchParams;
 
-  const mode: MapMode = sp.mode === 'stay' ? 'stay' : 'biz';
+  const openStay = sp.stay && /^[a-f0-9]{24}$/i.test(sp.stay) ? sp.stay : null;
+  const mode: MapMode = sp.mode === 'stay' || openStay ? 'stay' : 'biz';
   const citySlug = MAP_CITIES.some((c) => c.key === sp.city) ? sp.city! : DEFAULT_MAP_CITY;
   const category = BUSINESS_CATEGORIES.some((c) => c.key === sp.category) ? sp.category! : '';
   const stayType = STAY_TYPE_OPTIONS.some((t) => t.key === sp.type) ? sp.type! : '';
@@ -89,6 +92,8 @@ export default async function MapPage({ searchParams }: Props) {
           businesses={(businesses ?? []).slice(0, MAX_RESULTS)}
           stays={(stays ?? []).slice(0, MAX_RESULTS)}
           totalCount={(mode === 'biz' ? businesses : stays)?.length ?? 0}
+          near={safeNear(sp.near)}
+          openId={openStay}
         />
       </div>
     </>

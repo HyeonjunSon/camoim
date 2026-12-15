@@ -1,3 +1,7 @@
+import type { Stay } from './types';
+// .ts extension: the Node test runner loads this file directly (allowImportingTsExtensions)
+import { torontoDateKey } from './rides.ts';
+
 // Mirrors STAY_TYPES in src/constants/stays.js.
 export const STAY_TYPE_LABELS: Record<string, string> = {
   minbak: '민박',
@@ -76,3 +80,65 @@ export const STAY_REPORT_REASONS = [
   { value: 'info', label: '정보가 사실과 달라요', labelEn: 'Info is inaccurate' },
   { value: 'spam', label: '스팸·중복 등록이에요', labelEn: 'Spam or duplicate' },
 ] as const;
+
+// ── Stay board (the roomrent board shows listings) ──
+// Mirrors filterStays in src/constants/stays.js. The board is a few dozen listings,
+// so one fetch is filtered here on the server render.
+
+export const PRICE_STEPS = [800, 1000, 1300] as const;
+export const GENDER_FILTERS = ['female', 'male'] as const;
+export const MOVE_IN_FILTERS = ['now', 'thisMonth', 'nextMonth'] as const;
+
+export type StayFilters = { type: string; maxPrice: number; gender: string; moveIn: string };
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/** Latest move-in date (YYYY-MM-DD, Toronto) a move-in filter accepts. Vercel renders in UTC. */
+export function moveInLimit(key: string, now: Date = new Date()): string | null {
+  const today = torontoDateKey(now);
+  if (key === 'now') return today;
+  const [y, mo] = today.split('-').map(Number);
+  const endOf = (year: number, month0: number) => {
+    const d = new Date(Date.UTC(year, month0 + 1, 0));
+    return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
+  };
+  if (key === 'thisMonth') return endOf(y, mo - 1);
+  if (key === 'nextMonth') return endOf(y, mo);
+  return null;
+}
+
+/** Nightly prices compare as a 30-night month. */
+export const monthlyPrice = (s: Pick<Stay, 'price' | 'priceUnit'>) => (s.priceUnit === 'night' ? s.price * 30 : s.price);
+
+export function filterStays(list: Stay[], f: Partial<StayFilters>, now: Date = new Date()): Stay[] {
+  const limit = moveInLimit(f.moveIn ?? '', now);
+  return list
+    .filter((s) => {
+      if (f.type && s.stayType !== f.type) return false;
+      if (f.maxPrice && monthlyPrice(s) > f.maxPrice) return false;
+      const conds = s.conditions ?? [];
+      if (f.gender === 'female' && conds.includes('maleOnly')) return false;
+      if (f.gender === 'male' && conds.includes('femaleOnly')) return false;
+      if (limit) {
+        const v = s.moveInDate ?? '';
+        if (/^\d{4}-\d{2}-\d{2}$/.test(v) && v > limit) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      if (a.status !== b.status) return a.status === 'active' ? -1 : 1;
+      return String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? ''));
+    });
+}
+
+/** '2027-01-05' → '1월 5일' / 'Jan 5'; 'immediate' and legacy free text pass through the caller. */
+export function moveInText(v: string | undefined, lang: 'ko' | 'en', immediate: string): string {
+  if (!v) return '';
+  if (v === 'immediate') return immediate;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if (!m) return v;
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  if (lang === 'en') return `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][mo - 1]} ${d}`;
+  return `${mo}월 ${d}일`;
+}

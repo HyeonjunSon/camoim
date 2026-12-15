@@ -52,6 +52,12 @@ const stayListingSchema = new mongoose.Schema({
   sourcePostId: { type: mongoose.Schema.Types.ObjectId, ref: 'Post', default: null, index: true },
 
   status: { type: String, enum: ['active', 'closed'], default: 'active', index: true }, // Available / filled
+  // Freshness: the last time the host said "still available" (null = createdAt), when we last asked,
+  // and when/how it was closed ('host' | 'auto' | 'post'). See utils/stayExpiry.js
+  confirmedAt: { type: Date, default: null },
+  remindedAt:  { type: Date, default: null },
+  closedAt:    { type: Date, default: null },
+  closedBy:    { type: String, default: '' },
   bookmarkCount: { type: Number, default: 0 },
   reportCount:   { type: Number, default: 0 },
 }, { timestamps: true });

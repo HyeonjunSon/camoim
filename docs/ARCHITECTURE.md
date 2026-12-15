@@ -282,6 +282,7 @@ erDiagram
     Group ||--o{ Post : "has board"
     Group ||--|| ChatRoom : "has group chat"
     Group ||--o{ Ride : "has carpool board"
+    StayListing ||--o| Post : "is listed on the roomrent board as"
     University ||--o{ Board : "has school boards"
     University ||--|| ChatRoom : "has lounge"
     University }o--|| User : "leaderUserId"
@@ -305,6 +306,16 @@ are stored as slugs and the list of them lives in `server/constants/rides.js`, w
 web test suites compare their own copies against. Times are instants; the web formats them in
 `America/Toronto` explicitly because it renders on UTC servers, and the list query takes an
 `after`/`before` range from the client so the API never needs to know the viewer's time zone.
+
+**A room listing is one record shown in two places.** The roomrent board takes no free-form
+posts: the stay form creates the `StayListing` (map pin, price, move-in date, conditions) and
+the server generates its board post (`Post.stayId`) in the same request, so people no longer
+type the same room twice. The listing is the source of truth — editing it rewrites the
+generated post, deleting either removes both, and "taken" is mirrored both ways (stay `status`
+↔ post `tradeStatus`). Stale listings are the board's real enemy, so a background job
+(`utils/stayExpiry.js`) asks the host "still available?" after 30 days without a confirmation
+and closes the listing 15 days later if nobody answers. Clients filter the board themselves
+over one fetch, which holds while a city has tens of listings, not thousands.
 
 **`University` is the single source of truth for schools.** `name` is the join key used by
 `User.university`, `Board.university`, and `ChatRoom.university` — deliberately a string, not
@@ -473,6 +484,9 @@ Written down because pretending they don't exist is worse than owning them.
 - **No cross-collection transactions.** Cascading deletes (post → comments → bookmarks) are
   sequential writes. A crash mid-cascade leaves orphans; the read paths tolerate them, but
   they're not cleaned up.
+- **Stay expiry runs in-process.** The 30/45-day check is a `setInterval` on the single server
+  instance, not a scheduler. A second instance would run it twice (harmless but noisy: double
+  reminders); moving to a real cron is part of the scaling step above.
 - **`0.0.0.0/0` on Atlas network access.** Railway doesn't publish stable outbound IPs on the
   current plan. Mitigated by credentials and TLS, not by network policy.
 - **Denormalized university names.** `User.university` is a display string. Renaming a

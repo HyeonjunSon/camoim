@@ -49,8 +49,10 @@ export default function PostForm({
   const writable = useMemo(
     // The intro board has its own model and its own age gate, so it is never
     // written through this form.
-    () => boards.filter((b) => b.slug !== 'intro'),
-    [boards]
+    // Roomrent posts come from the stay listing form (/stays/new) — except when editing
+    // an older hand-written one, which keeps its board.
+    () => boards.filter((b) => b.slug !== 'intro' && (b.slug !== 'roomrent' || initialBoardSlug === 'roomrent')),
+    [boards, initialBoardSlug]
   );
 
   const [slug, setSlug] = useState(initialBoardSlug ?? writable[0]?.slug ?? '');

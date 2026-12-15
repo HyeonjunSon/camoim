@@ -24,6 +24,8 @@ const { expandCity } = require('../utils/metro');
 const { LOCAL_BOARD_SLUGS, TRADE_BOARD_SLUGS, normalizePrefix } = require('../constants/boards');
 const { VISIBLE_POST, isHiddenFrom } = require('../utils/visibility');
 const { toContentPreview } = require('../utils/contentPreview');
+const { ROOMRENT_SLUG, applyStayStatus } = require('../utils/stayPost');
+const StayBookmark = require('../models/StayBookmark');
 
 const router = express.Router();
 
@@ -501,12 +503,22 @@ router.get('/:postId', optionalAuth, async (req, res) => {
       }
     }
 
+    // Roomrent posts link to their map listing (generated posts carry stayId; legacy ones are linked by sourcePostId)
+    let stayId = post.stayId || null;
+    if (!stayId && post.boardId?.slug === ROOMRENT_SLUG) {
+      const linked = await StayListing.findOne({ sourcePostId: post._id }).select('_id').lean();
+      stayId = linked?._id || null;
+    }
+
     res.json({
       success: true,
       data: {
         id: post._id,
         title: post.title,
         content: post.content,
+        stayId,
+        // Generated from the listing form: clients edit it through the stay form, not the post editor
+        stayGenerated: !!post.stayId,
         isAnonymous: post.isAnonymous,
         viewCount: post.viewCount,
         likeCount: post.likeCount,
@@ -594,6 +606,14 @@ router.post('/', requireAuth, uploadImages.array('images', 5), async (req, res) 
     } else {
       // General board post
       const board = await Board.findById(boardId).select('slug isAnonymousAllowed').lean();
+      // The roomrent board only takes listings: the stay form writes the post (routes/stays.js)
+      if (board?.slug === ROOMRENT_SLUG) {
+        return res.status(400).json({
+          success: false,
+          code: 'USE_STAY_FORM',
+          message: '룸렌트·민박·하숙은 숙소 등록 양식으로 올려주세요. 게시판과 지도에 함께 올라가요.',
+        });
+      }
       const isLocalBoard = board && LOCAL_BOARD_SLUGS.includes(board.slug);
       postData.boardId = boardId;
       postData.city = isLocalBoard ? (req.body.city?.trim() || '') : '';
@@ -676,7 +696,13 @@ router.delete('/:postId', requireAuth, async (req, res) => {
     }
 
     const wasGroup = post.groupId;
+    const stayId = post.stayId;
     await post.deleteOne();
+    // A generated listing post and its map listing are one thing — remove the listing too
+    if (stayId) {
+      await StayListing.deleteOne({ _id: stayId });
+      await StayBookmark.deleteMany({ stayId });
+    }
     if (wasGroup) {
       Group.findByIdAndUpdate(wasGroup, { $inc: { postCount: -1 } }).catch(() => {});
     }
@@ -737,11 +763,11 @@ router.put('/:postId/trade-status', requireAuth, async (req, res) => {
     post.tradeStatus = status;
     await post.save();
 
-    // If this post spawned a map stay listing, keep its status in sync (filled to closed, available to active)
-    StayListing.updateMany(
-      { sourcePostId: post._id },
-      { status: status === 'sold' ? 'closed' : 'active' }
-    ).catch(() => {});
+    // Mirror onto the linked map listing (filled to closed, available to active)
+    const linkedStays = await StayListing.find({ sourcePostId: post._id });
+    for (const stay of linkedStays) {
+      await applyStayStatus(stay, status === 'sold' ? 'closed' : 'active', 'post');
+    }
 
     res.json({ success: true, data: { tradeStatus: status } });
   } catch (err) {

@@ -1,7 +1,14 @@
 'use client';
 
-import { APIProvider, AdvancedMarker, Map, useMap } from '@vis.gl/react-google-maps';
-import { useEffect } from 'react';
+import {
+  APIProvider,
+  AdvancedMarker,
+  ControlPosition,
+  Map,
+  MapControl,
+  useMap,
+} from '@vis.gl/react-google-maps';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { useMessages } from '@/lib/i18n/client';
 
 export type MapPin = {
@@ -12,14 +19,22 @@ export type MapPin = {
   color: string;
 };
 
+type LatLng = { lat: number; lng: number };
+
 const MAPS_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY ?? '';
+
+/** Below this zoom the label pills (up to 120 of them) collapse into dots, so a zoomed-out
+ *  city reads as a spread of points instead of a pile of overlapping labels. */
+const LABEL_MIN_ZOOM = 13;
+/** Zoom used after "my location" — a few blocks around you. */
+const LOCATE_ZOOM = 15;
 
 export function mapsConfigured(): boolean {
   return MAPS_KEY.length > 0;
 }
 
-/** Recentres when the city changes, without fighting the user's own panning. */
-function Recentre({ lat, lng }: { lat: number; lng: number }) {
+/** Pans when the focus point changes (city switch, "my location"), never on the user's own drag. */
+function Recentre({ lat, lng }: LatLng) {
   const map = useMap();
   useEffect(() => {
     map?.panTo({ lat, lng });
@@ -27,34 +42,178 @@ function Recentre({ lat, lng }: { lat: number; lng: number }) {
   return null;
 }
 
-/** Reports the centre back so "search this area" can refetch by proximity. */
-function CentreReporter({ onIdle }: { onIdle: (lat: number, lng: number) => void }) {
+/** Reports the centre once the camera settles, and whether we are zoomed in enough for labels. */
+function CameraWatcher({
+  onIdle,
+  onCompactChange,
+}: {
+  onIdle: (lat: number, lng: number) => void;
+  onCompactChange: (compact: boolean) => void;
+}) {
   const map = useMap();
+  // Kept in refs so the listeners are attached once, not on every parent render
+  const idleRef = useRef(onIdle);
+  const compactRef = useRef(onCompactChange);
+  useEffect(() => {
+    idleRef.current = onIdle;
+    compactRef.current = onCompactChange;
+  }, [onIdle, onCompactChange]);
+
   useEffect(() => {
     if (!map) return;
-    const listener = map.addListener('idle', () => {
-      const centre = map.getCenter();
-      if (centre) onIdle(centre.lat(), centre.lng());
+    const idle = map.addListener('idle', () => {
+      const c = map.getCenter();
+      if (c) idleRef.current(c.lat(), c.lng());
     });
-    return () => listener.remove();
-  }, [map, onIdle]);
+    // zoom_changed fires many times during a pinch; the parent only re-renders when the
+    // threshold is actually crossed (setState with an unchanged boolean is a no-op).
+    const zoom = map.addListener('zoom_changed', () => {
+      compactRef.current((map.getZoom() ?? 12) < LABEL_MIN_ZOOM);
+    });
+    return () => {
+      idle.remove();
+      zoom.remove();
+    };
+  }, [map]);
   return null;
 }
 
-export default function MapCanvas({
-  centre,
+/** One marker. Memoised so hovering a list row or moving the map re-renders only what changed. */
+const PinMarker = memo(function PinMarker({
+  pin,
+  selected,
+  compact,
+  onSelect,
+}: {
+  pin: MapPin;
+  selected: boolean;
+  compact: boolean;
+  onSelect: (id: string) => void;
+}) {
+  const asDot = compact && !selected;
+  return (
+    <AdvancedMarker
+      position={{ lat: pin.lat, lng: pin.lng }}
+      onClick={() => onSelect(pin.id)}
+      title={pin.label}
+      zIndex={selected ? 3 : asDot ? 1 : 2}
+    >
+      {asDot ? (
+        <span
+          className="block size-3.5 rounded-full border-2 border-white shadow"
+          style={{ background: pin.color }}
+        />
+      ) : (
+        <span
+          className="block rounded-[14px] border-2 px-2.5 py-1.5 text-[13px] font-bold whitespace-nowrap shadow-md"
+          style={{
+            borderColor: pin.color,
+            background: selected ? pin.color : '#FFFFFF',
+            color: selected ? '#FFFFFF' : pin.color,
+          }}
+        >
+          {pin.label}
+        </span>
+      )}
+    </AdvancedMarker>
+  );
+});
+
+/** "My location" — a map control stacked with the zoom buttons. */
+function LocateControl({ onLocated }: { onLocated: (p: LatLng) => void }) {
+  const map = useMap();
+  const t = useMessages().map;
+  const [state, setState] = useState<'idle' | 'busy' | 'denied' | 'failed'>('idle');
+
+  const locate = useCallback(() => {
+    if (!map) return;
+    if (!('geolocation' in navigator)) {
+      setState('failed');
+      return;
+    }
+    setState('busy');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const p = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        map.panTo(p);
+        map.setZoom(LOCATE_ZOOM);
+        setState('idle');
+        onLocated(p);
+      },
+      (err) => setState(err.code === err.PERMISSION_DENIED ? 'denied' : 'failed'),
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    );
+  }, [map, onLocated]);
+
+  // Hide the error hint after a few seconds
+  useEffect(() => {
+    if (state !== 'denied' && state !== 'failed') return;
+    const id = setTimeout(() => setState('idle'), 4000);
+    return () => clearTimeout(id);
+  }, [state]);
+
+  return (
+    <MapControl position={ControlPosition.RIGHT_BOTTOM}>
+      <div className="mr-2.5 mb-2.5 flex items-center gap-2">
+        {state === 'denied' || state === 'failed' ? (
+          <span role="status" className="rounded-lg bg-ink/85 px-2.5 py-1.5 text-[12.5px] font-medium text-white shadow">
+            {state === 'denied' ? t.locateDenied : t.locateFailed}
+          </span>
+        ) : null}
+        <button
+          type="button"
+          onClick={locate}
+          disabled={state === 'busy'}
+          aria-label={t.locateMe}
+          title={t.locateMe}
+          className="flex size-10 items-center justify-center rounded-[2px] bg-white text-[#666] shadow-[0_1px_4px_rgba(0,0,0,0.3)] hover:text-[#333] disabled:opacity-60"
+        >
+          {state === 'busy' ? (
+            <span aria-hidden className="size-4 animate-spin rounded-full border-2 border-[#1A73E8] border-t-transparent" />
+          ) : (
+            <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v3M12 19v3M2 12h3M19 12h3" strokeLinecap="round" />
+            </svg>
+          )}
+        </button>
+      </div>
+    </MapControl>
+  );
+}
+
+export default memo(function MapCanvas({
+  focus,
   pins,
   selectedId,
   onSelect,
   onCentreChange,
+  onLocated,
+  onMapClick,
 }: {
-  centre: { lat: number; lng: number };
+  /** Where the map should sit: the city centre, or the `near` point after a search / "my location" */
+  focus: LatLng;
   pins: MapPin[];
   selectedId: string | null;
   onSelect: (id: string) => void;
   onCentreChange: (lat: number, lng: number) => void;
+  onLocated: (p: LatLng) => void;
+  /** Tap on empty map — closes the preview card */
+  onMapClick?: () => void;
 }) {
   const t = useMessages().map;
+  // Starts zoomed out (city view), so pins start as dots
+  const [compact, setCompact] = useState(true);
+  const [me, setMe] = useState<LatLng | null>(null);
+
+  const handleLocated = useCallback(
+    (p: LatLng) => {
+      setMe(p);
+      onLocated(p);
+    },
+    [onLocated]
+  );
+
   // A missing key is a configuration gap, not an error state: the list beside
   // this panel still works, so say so plainly rather than rendering a grey box.
   if (!MAPS_KEY) {
@@ -63,9 +222,7 @@ export default function MapCanvas({
         <p className="max-w-[320px] text-center text-sm leading-relaxed text-ink-3">
           {t.cantLoad}
           <br />
-          <span className="text-muted">
-            {t.noKey}
-          </span>
+          <span className="text-muted">{t.noKey}</span>
         </p>
       </div>
     );
@@ -77,42 +234,42 @@ export default function MapCanvas({
         // mapId is required for AdvancedMarker; 'DEMO_MAP_ID' is Google's own
         // default styling and needs no Cloud-console map style of its own.
         mapId="DEMO_MAP_ID"
-        defaultCenter={centre}
+        defaultCenter={focus}
         defaultZoom={12}
+        minZoom={4}
+        maxZoom={19}
+        // Wheel and trackpad zoom without holding Ctrl — this page is a map, not an article
         gestureHandling="greedy"
-        disableDefaultUI={false}
-        mapTypeControl={false}
-        streetViewControl={false}
-        fullscreenControl={false}
+        disableDefaultUI
+        zoomControl
+        // Google's own POI pins open popups over ours; ours are the content here
+        clickableIcons={false}
+        onClick={onMapClick}
         className="h-full min-h-[240px] w-full"
       >
-        <Recentre lat={centre.lat} lng={centre.lng} />
-        <CentreReporter onIdle={onCentreChange} />
+        <Recentre lat={focus.lat} lng={focus.lng} />
+        <CameraWatcher onIdle={onCentreChange} onCompactChange={setCompact} />
+        <LocateControl onLocated={handleLocated} />
 
-        {pins.map((pin) => {
-          const on = pin.id === selectedId;
-          return (
-            <AdvancedMarker
-              key={pin.id}
-              position={{ lat: pin.lat, lng: pin.lng }}
-              onClick={() => onSelect(pin.id)}
-              title={pin.label}
-              zIndex={on ? 2 : 1}
-            >
-              <span
-                className="rounded-[14px] border-2 px-2.5 py-1.5 text-[13px] font-bold whitespace-nowrap shadow-md"
-                style={{
-                  borderColor: pin.color,
-                  background: on ? pin.color : '#FFFFFF',
-                  color: on ? '#FFFFFF' : pin.color,
-                }}
-              >
-                {pin.label}
-              </span>
-            </AdvancedMarker>
-          );
-        })}
+        {pins.map((pin) => (
+          <PinMarker
+            key={pin.id}
+            pin={pin}
+            selected={pin.id === selectedId}
+            compact={compact}
+            onSelect={onSelect}
+          />
+        ))}
+
+        {me ? (
+          <AdvancedMarker position={me} zIndex={10} title={t.locateMe}>
+            <span className="relative flex size-5 items-center justify-center">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#1A73E8]/40" />
+              <span className="relative size-3.5 rounded-full border-2 border-white bg-[#1A73E8] shadow" />
+            </span>
+          </AdvancedMarker>
+        ) : null}
       </Map>
     </APIProvider>
   );
-}
+});
