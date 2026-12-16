@@ -238,6 +238,12 @@ function PostBoardFeedScreen({ route, navigation }) {
   // Sort chips + city filter (used as the FlatList header)
   const renderSortHeader = () => (
     <View>
+      {boardSlug === 'promo' && (
+        <View style={styles.promoNote}>
+          <Ionicons name="megaphone-outline" size={14} color={colors.textSecondary} style={{ marginTop: 1 }} />
+          <Text style={styles.promoNoteText}>{t('board.promoNote')}</Text>
+        </View>
+      )}
       {/* City filter (local boards only) */}
       {isLocalBoard && (
         <View style={styles.cityFilterRow}>
@@ -486,6 +492,12 @@ const createStyles = (colors) => StyleSheet.create({
     marginHorizontal: 6,
     alignSelf: 'center',
   },
+
+  promoNote: {
+    flexDirection: 'row', gap: 6, marginHorizontal: 14, marginTop: 10,
+    paddingHorizontal: 12, paddingVertical: 9, borderRadius: 10, backgroundColor: colors.inputBg,
+  },
+  promoNoteText: { flex: 1, fontSize: 12, lineHeight: 17, color: colors.textSecondary },
 
   // Prefix tabs (말머리)
   prefixRow: {

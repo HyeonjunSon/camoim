@@ -521,6 +521,11 @@ export const uploadBusinessImage = async (asset, onProgress) => {
 };
 
 // Stay map — a user-run marketplace
+// Home banner (paid slot). Counters are fire-and-forget.
+export const getActiveBanner = () => request('GET', '/banners/active');
+export const countBannerView = (id) => request('POST', `/banners/${id}/view`).catch(() => {});
+export const countBannerClick = (id) => request('POST', `/banners/${id}/click`).catch(() => {});
+
 export const getStays = ({ city, type, near, recentClosed } = {}) => {
   const params = new URLSearchParams();
   if (city) params.set('city', city);

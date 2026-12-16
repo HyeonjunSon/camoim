@@ -208,7 +208,7 @@ DECISIONS.md의 트레이드오프는 사실과 어긋나면 역효과가 난다
 
 ```bash
 npm test             # 클라이언트 Jest (121 tests)
-npm run test:server  # 서버 Jest — 유닛 + 통합 (186 tests)
+npm run test:server  # 서버 Jest — 유닛 + 통합 (190 tests)
 npm run test:all     # 둘 다
 cd web && nvm use && npm test   # 웹 (Node 내장 러너, 50 tests)
 ```
@@ -527,6 +527,15 @@ cd web && nvm use && npm test   # 웹 (Node 내장 러너, 50 tests)
 - `CustomHeader` 뒤로가기는 갈 곳이 없으면 그 스택 첫 화면으로 reset — 죽은 뒤로가기 버튼 금지
 - StayDetail이 있는 스택(MyPage·Map 포함)엔 BoardPostDetail·EditPost도 등록 — 없으면 "게시글 전체 보기"가 홈 탭으로 튀어 마이페이지로 못 돌아온다
 - 모임 알림(`group_*`)은 `refId = groupId`를 가진다 → 앱 GroupDetail / 웹 `/groups/:id`
+
+### 광고·홍보 게시판 + 홈 배너 (2026-12)
+- 게시판 slug `promo` — **누구나 작성**, 1인 24시간 2개 제한 (`PROMO_DAILY_LIMIT`, admin 예외, 초과 시 429 `PROMO_DAILY_LIMIT`).
+  말머리 `discount/service/lesson/event` (3곳 동기화). 상단에 "광고 내용 보증 안 함" 안내
+- 게시판은 `server/index.js`의 `seedBoards` 공식 목록에 있어야 한다 — 목록 밖 일반 게시판은 **시작할 때 삭제**된다
+- **배너 = 유료 자리** (`models/AdBanner.js`, `routes/banners.js`). 관리자가 웹 `/admin/banners`에서 이미지·연결 글·기간을 정한다.
+  앱 홈(인기 토픽 아래, `HomeAdBanner.js`)·웹 홈 사이드바(`AdBanner.tsx`). 켜진 배너가 여럿이면 최신 1개. 이미지 비율 12:5
+  - 노출·클릭은 `POST /api/banners/:id/view|click` (비로그인 허용, 200 JSON — BFF가 빈 204를 못 다룸)
+  - 연결 글 검사는 푸시와 같은 `utils/publicPost.js` (숨김·모임·학교 게시판 글 거절). 글이 숨겨지면 배너도 자동으로 안 나감
 
 ### 학교 동아리 (Group.university 필드)
 - 비어있으면 일반 모임, 값 있으면 학교 한정

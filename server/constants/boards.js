@@ -31,7 +31,12 @@ const BOARD_PREFIXES = {
   roomrent: [{ key: 'offer' }, { key: 'seek', want: true }],
   jobs: [{ key: 'hiring' }, { key: 'seeking', want: true }],
   realestate: [{ key: 'sale' }, { key: 'lease' }],
+  promo: [{ key: 'discount' }, { key: 'service' }, { key: 'lesson' }, { key: 'event' }],
 };
+
+// The promo board is open to everyone, so it gets a per-person daily cap against repost spam.
+const PROMO_SLUG = 'promo';
+const PROMO_DAILY_LIMIT = 2;
 
 // The stored value for a requested prefix: the key if this board offers it, else ''.
 // Unknown values are dropped rather than rejected so an older client never fails a post.
@@ -41,4 +46,4 @@ function normalizePrefix(boardSlug, value) {
   return allowed.some((p) => p.key === value) ? value : '';
 }
 
-module.exports = { LOCAL_BOARD_SLUGS, TRADE_BOARD_SLUGS, BOARD_PREFIXES, normalizePrefix };
+module.exports = { LOCAL_BOARD_SLUGS, TRADE_BOARD_SLUGS, BOARD_PREFIXES, normalizePrefix, PROMO_SLUG, PROMO_DAILY_LIMIT };

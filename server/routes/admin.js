@@ -24,6 +24,7 @@ const { invalidate: invalidateSystemCache } = require('../middleware/systemGuard
 const { requireAuth } = require('../middleware/auth');
 const { requireRole } = require('../middleware/requireRole');
 const { logAdmin } = require('../utils/adminLog');
+const { findPublicPost } = require('../utils/publicPost');
 
 const router = express.Router();
 
@@ -1016,16 +1017,8 @@ router.post('/push', async (req, res) => {
     // not hidden, not a group post, not a school board (members only).
     let link = null;
     if (req.body.postId != null && req.body.postId !== '') {
-      const postId = String(req.body.postId);
-      if (!mongoose.isValidObjectId(postId)) {
-        return res.status(400).json({ success: false, message: '연결할 글 ID가 올바르지 않아요.' });
-      }
-      const post = await Post.findById(postId).select('title hidden autoHidden groupId boardId').lean();
-      if (!post) return res.status(400).json({ success: false, message: '연결할 글을 찾을 수 없어요.' });
-      const board = post.boardId ? await Board.findById(post.boardId).select('isUniversityBoard').lean() : null;
-      if (post.hidden || post.autoHidden || post.groupId || board?.isUniversityBoard) {
-        return res.status(400).json({ success: false, message: '모두가 볼 수 있는 글만 연결할 수 있어요 (숨김·모임·학교 게시판 글 제외).' });
-      }
+      const { post, error } = await findPublicPost(req.body.postId);
+      if (error) return res.status(400).json({ success: false, message: error });
       link = { id: String(post._id), title: post.title };
     }
 

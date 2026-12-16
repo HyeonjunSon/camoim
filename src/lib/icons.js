@@ -18,6 +18,7 @@ export const BOARD_ICONS = {
   realestate: { ion: 'home', color: '#2563EB' },
   roomrent: { ion: 'bed', color: '#EF4444' },
   exchange: { ion: 'swap-horizontal', color: '#D97706' },
+  promo: { ion: 'megaphone', color: '#0EA5E9' },
   university: { ion: 'school', color: '#7C3AED' },
   info: { ion: 'bulb', color: '#F59E0B' },
   default: { ion: 'clipboard', color: '#9CA3AF' },

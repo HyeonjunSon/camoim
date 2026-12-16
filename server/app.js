@@ -26,6 +26,7 @@ const draftRoutes = require('./routes/drafts');
 const searchRoutes = require('./routes/search');
 const analyticsRoutes = require('./routes/analytics');
 const introRoutes = require('./routes/intro');
+const bannerRoutes = require('./routes/banners');
 const { systemGuard } = require('./middleware/systemGuard');
 
 const app = express();
@@ -47,7 +48,9 @@ app.use('/api/posts', postRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/verify', verifyRoutes);
+app.use('/api/admin/banners', bannerRoutes.adminRouter); // before /api/admin, which would 404 it
 app.use('/api/admin', adminRoutes);
+app.use('/api/banners', bannerRoutes.publicRouter);
 app.use('/api/reports', reportRoutes);
 app.use('/api/chats', chatRoutes);
 app.use('/api/notices', noticeRoutes);

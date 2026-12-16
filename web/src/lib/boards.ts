@@ -23,6 +23,7 @@ const TONES: Record<string, BoardTone> = {
   realestate: { dot: '#F43F5E', fg: '#BE123C', bg: '#FFE4E6' },
   roomrent: { dot: '#EF4444', fg: '#B91C1C', bg: '#FEE2E2' },
   exchange: { dot: '#CA8A04', fg: '#A16207', bg: '#FEF9C3' },
+  promo: { dot: '#0EA5E9', fg: '#0369A1', bg: '#E0F2FE' },
   university: { dot: '#3B82F6', fg: '#1D4ED8', bg: '#DBEAFE' },
 };
 
@@ -148,6 +149,12 @@ export const BOARD_PREFIXES: Record<string, Prefix[]> = {
     { key: 'sale', label: '매매', labelEn: 'For sale' },
     { key: 'lease', label: '렌트', labelEn: 'For rent' },
   ],
+  promo: [
+    { key: 'discount', label: '할인', labelEn: 'Deal' },
+    { key: 'service', label: '업체·서비스', labelEn: 'Service' },
+    { key: 'lesson', label: '레슨·과외', labelEn: 'Lessons' },
+    { key: 'event', label: '이벤트', labelEn: 'Event' },
+  ],
 };
 
 export function prefixText(p: Prefix, lang: Lang = 'ko'): string {
@@ -197,6 +204,7 @@ const BOARD_EMOJI: Record<string, string> = {
   realestate: '🏠',
   roomrent: '🛏️',
   exchange: '💱',
+  promo: '📣',
   university: '🎓',
 };
 
@@ -223,6 +231,7 @@ const BOARD_NAMES_EN: Record<string, string> = {
   realestate: 'Real Estate',
   roomrent: 'Room Rent & Stays',
   exchange: 'Currency & Scam Alert',
+  promo: 'Ads & Promotions',
 };
 const BOARD_DESC_EN: Record<string, string> = {
   intro: 'Introductions, open to any member 19+',
@@ -239,6 +248,7 @@ const BOARD_DESC_EN: Record<string, string> = {
   realestate: 'Home buying & leasing info',
   roomrent: 'Room rentals, homestays & boarding',
   exchange: 'Currency exchange & scam alerts',
+  promo: 'Promote your business, service, deal or event',
 };
 // School boards are slugged `<school>-free` / `<school>-anonymous`.
 const SCHOOL_SUFFIX_EN: Record<string, [string, string]> = {

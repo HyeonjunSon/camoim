@@ -14,6 +14,7 @@ const ITEMS: { href: string; label: string; exact?: boolean }[] = [
   { href: '/admin/boards', label: '게시판' },
   { href: '/admin/universities', label: '학교' },
   { href: '/admin/push', label: '푸시' },
+  { href: '/admin/banners', label: '배너' },
   { href: '/admin/logs', label: '로그' },
   { href: '/admin/settings', label: '설정' },
 ];

@@ -46,6 +46,7 @@ export const BOARD_PREFIXES = {
   roomrent: [{ key: 'offer' }, { key: 'seek', want: true }],
   jobs: [{ key: 'hiring' }, { key: 'seeking', want: true }],
   realestate: [{ key: 'sale' }, { key: 'lease' }],
+  promo: [{ key: 'discount' }, { key: 'service' }, { key: 'lesson' }, { key: 'event' }],
 };
 
 export function getBoardPrefixes(boardSlug) {

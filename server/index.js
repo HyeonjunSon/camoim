@@ -22,6 +22,7 @@ async function seedBoards() {
     'jobs',
     'realestate', 'roomrent',
     'exchange',
+    'promo',
   ];
   await Board.deleteMany({ isUniversityBoard: { $ne: true }, slug: { $nin: officialSlugs } });
 
@@ -39,6 +40,7 @@ async function seedBoards() {
     { slug: 'car',            name: '자동차 사고팔기',    description: '중고차를 사고팔아요',                  isAnonymousAllowed: false, sortOrder: 11 },
     { slug: 'giveaway',       name: '나눔해 드려요',      description: '필요한 물건 무료로 나눠요',            isAnonymousAllowed: false, sortOrder: 12 },
     { slug: 'realestate',     name: '부동산 매매/전세',   description: '집 매매·전세 정보',                    isAnonymousAllowed: false, sortOrder: 13 },
+    { slug: 'promo',          name: '광고·홍보',          description: '업체·서비스·할인·이벤트를 자유롭게 홍보해요', isAnonymousAllowed: false, sortOrder: 14 },
   ];
 
   for (const def of boardDefs) {

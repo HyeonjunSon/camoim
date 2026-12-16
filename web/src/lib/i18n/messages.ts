@@ -103,6 +103,7 @@ const ko = {
     sortPopular: '인기순',
     sortComments: '댓글순',
     anonymousNote: '이 게시판은 글과 댓글이 모두 익명으로 올라가요.',
+    promoNote: '누구나 홍보 글을 올릴 수 있어요 (하루 2개까지). 캐모임은 광고 내용을 보증하지 않으니, 선입금·환불 불가 거래는 꼭 확인하세요.',
     writeHere: '이 게시판에 글쓰기',
     searchResult: (q: string, n: number) => `‘${q}’ 검색 결과 ${n}건`,
     clearSearch: '검색 해제',
@@ -403,6 +404,9 @@ const ko = {
     posts: (n: number) => `게시글 ${n}`,
     groups: (n: number) => `모임 ${n}`,
     users: (n: number) => `회원 ${n}`,
+  },
+  ad: {
+    label: '광고',
   },
   map: {
     rating: (avg: string, n: number) => `★ ${avg} · 리뷰 ${n}`,
@@ -975,6 +979,7 @@ const en: Messages = {
     sortPopular: 'Popular',
     sortComments: 'Most comments',
     anonymousNote: 'Posts and comments on this board are all anonymous.',
+    promoNote: 'Anyone can post a promotion here (2 a day). CaMoim does not vouch for ads — be careful with prepayment and no-refund deals.',
     writeHere: 'Write on this board',
     searchResult: (q, n) => `${n} ${n === 1 ? 'result' : 'results'} for ‘${q}’`,
     clearSearch: 'Clear search',
@@ -1275,6 +1280,9 @@ const en: Messages = {
     posts: (n) => `Posts ${n}`,
     groups: (n) => `Groups ${n}`,
     users: (n) => `Members ${n}`,
+  },
+  ad: {
+    label: 'Ad',
   },
   map: {
     rating: (avg, n) => `★ ${avg} · ${n} ${n === 1 ? 'review' : 'reviews'}`,

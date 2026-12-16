@@ -16,6 +16,7 @@ const lightBoardColors = {
   realestate:     '#F43F5E',
   roomrent:       '#EF4444',
   exchange:       '#CA8A04',
+  promo:          '#0EA5E9',
   university:     '#3B82F6',
   default:        '#9CA3AF',
 };
@@ -35,6 +36,7 @@ const darkBoardColors = {
   realestate:     '#FB7185',
   roomrent:       '#F87171',
   exchange:       '#FACC15',
+  promo:          '#38BDF8',
   university:     '#60A5FA',
   default:        '#D1D5DB',
 };

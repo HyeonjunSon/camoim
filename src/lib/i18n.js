@@ -52,7 +52,7 @@ export const TRANSLATIONS = {
       immigration: '이민·영주권', study: '교육·유학', workingholiday: '워킹홀리데이',
       market: '중고거래', car: '자동차 중고거래', giveaway: '무료나눔',
       jobs: '구인구직·알바', realestate: '부동산 매매/전세', roomrent: '룸랜트·민박·하숙',
-      exchange: '환전·사기주의', university: '학교 커뮤니티', fallback: '게시판',
+      exchange: '환전·사기주의', promo: '광고·홍보', university: '학교 커뮤니티', fallback: '게시판',
       // School board templates (keyed by slug suffix)
       uniFree: '학교자유게시판', uniAnonymous: '학교익명게시판',
       uniMeetup: '학교 한인 모임', uniInfo: '학교 유학생 정보',
@@ -66,6 +66,7 @@ export const TRANSLATIONS = {
       giveaway: '필요한 물건 무료로 나눠요', jobs: '일자리를 구하거나 구인해요',
       realestate: '집 매매·전세 정보', roomrent: '룸랜트·하우스 부분랜트·민박·하숙',
       exchange: '환전 정보와 사기 주의 공유',
+      promo: '업체·서비스·할인·이벤트를 자유롭게 홍보해요',
       uniFree: '학교 친구들과 자유롭게 이야기해요', uniAnonymous: '학교 친구들과 익명으로 이야기해요',
       uniMeetup: '밥약·스터디·운동·동아리 같이 할 사람 찾아요', uniInfo: '학교 생활·비자·세금 등 궁금한 걸 물어봐요',
     },
@@ -146,6 +147,8 @@ export const TRANSLATIONS = {
       noBookmarksCta: '게시글의 북마크 아이콘으로 저장할 수 있어요',
     },
     board: {
+      promoNote: '누구나 홍보 글을 올릴 수 있어요 (하루 2개까지). 캐모임은 광고 내용을 보증하지 않으니, 선입금·환불 불가 거래는 꼭 확인하세요.',
+      adLabel: '광고',
       title: '게시판', filterAll: '전체', filterPinned: '자주가는',
       filterCommunity: '커뮤니티', filterQna: 'Q&A', filterMarket: '중고거래',
       filterLife: '생활정보', noPost: '아직 글이 없어요',
@@ -193,6 +196,7 @@ export const TRANSLATIONS = {
       sell: '팝니다', buy: '삽니다', give: '나눔해요', want: '구해요',
       offer: '방 있어요', seek: '방 구해요', hiring: '구인', seeking: '구직',
       sale: '매매', lease: '렌트',
+      discount: '할인', service: '업체·서비스', lesson: '레슨·과외', event: '이벤트',
     },
     community: {
       instagram: 'Instagram', kakaoOpen: '카톡 오픈채팅', discord: 'Discord', homepage: '홈페이지',
@@ -1027,7 +1031,7 @@ export const TRANSLATIONS = {
       immigration: 'Immigration & PR', study: 'Education & Study', workingholiday: 'Working Holiday',
       market: 'Buy & Sell', car: 'Cars & Vehicles', giveaway: 'Free Giveaways',
       jobs: 'Jobs & Part-time', realestate: 'Real Estate', roomrent: 'Room Rent & Stays',
-      exchange: 'Currency & Scam Alert', university: 'School Community', fallback: 'Board',
+      exchange: 'Currency & Scam Alert', promo: 'Ads & Promotions', university: 'School Community', fallback: 'Board',
       // School board templates (keyed by slug suffix)
       uniFree: 'Free Board', uniAnonymous: 'Anonymous Board',
       uniMeetup: 'Korean Meetups', uniInfo: 'Student Info',
@@ -1041,6 +1045,7 @@ export const TRANSLATIONS = {
       giveaway: 'Give away items for free', jobs: 'Find or post jobs',
       realestate: 'Home buying & leasing info', roomrent: 'Room rentals, homestays & boarding',
       exchange: 'Currency exchange & scam alerts',
+      promo: 'Promote your business, service, deal or event',
       uniFree: 'Chat freely with schoolmates', uniAnonymous: 'Chat anonymously with schoolmates',
       uniMeetup: 'Find study groups, sports & activity buddies', uniInfo: 'Ask about campus life, visa, taxes & more',
     },
@@ -1116,6 +1121,8 @@ export const TRANSLATIONS = {
       today: 'Today', yesterday: 'Yesterday',
     },
     board: {
+      promoNote: 'Anyone can post a promotion here (2 a day). CaMoim does not vouch for ads — be careful with prepayment and no-refund deals.',
+      adLabel: 'Ad',
       title: 'Boards', filterAll: 'All', filterPinned: 'Pinned',
       filterCommunity: 'Community', filterQna: 'Q&A', filterMarket: 'Market',
       filterLife: 'Life Info', noPost: 'No posts yet',
@@ -1163,6 +1170,7 @@ export const TRANSLATIONS = {
       sell: 'Selling', buy: 'Buying', give: 'Free', want: 'Wanted',
       offer: 'Room available', seek: 'Looking for room', hiring: 'Hiring', seeking: 'Seeking work',
       sale: 'For sale', lease: 'For rent',
+      discount: 'Deal', service: 'Service', lesson: 'Lessons', event: 'Event',
     },
     community: {
       instagram: 'Instagram', kakaoOpen: 'Kakao Open Chat', discord: 'Discord', homepage: 'Homepage',

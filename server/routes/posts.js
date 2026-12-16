@@ -21,7 +21,7 @@ const { containsBannedWord } = require('../middleware/systemGuard');
 const mongoose = require('mongoose');
 
 const { expandCity } = require('../utils/metro');
-const { LOCAL_BOARD_SLUGS, TRADE_BOARD_SLUGS, normalizePrefix } = require('../constants/boards');
+const { LOCAL_BOARD_SLUGS, TRADE_BOARD_SLUGS, normalizePrefix, PROMO_SLUG, PROMO_DAILY_LIMIT } = require('../constants/boards');
 const { VISIBLE_POST, isHiddenFrom } = require('../utils/visibility');
 const { toContentPreview } = require('../utils/contentPreview');
 const { ROOMRENT_SLUG, applyStayStatus } = require('../utils/stayPost');
@@ -613,6 +613,18 @@ router.post('/', requireAuth, uploadImages.array('images', 5), async (req, res) 
           code: 'USE_STAY_FORM',
           message: '룸렌트·민박·하숙은 숙소 등록 양식으로 올려주세요. 게시판과 지도에 함께 올라가요.',
         });
+      }
+      // Open to everyone, so capped per person per day against repost spam (admins exempt)
+      if (board?.slug === PROMO_SLUG && req.user.role !== 'admin') {
+        const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+        const recent = await Post.countDocuments({ boardId: board._id, userId: req.user.id, createdAt: { $gte: since } });
+        if (recent >= PROMO_DAILY_LIMIT) {
+          return res.status(429).json({
+            success: false,
+            code: 'PROMO_DAILY_LIMIT',
+            message: `광고·홍보 게시판은 하루에 ${PROMO_DAILY_LIMIT}개까지 올릴 수 있어요.`,
+          });
+        }
       }
       const isLocalBoard = board && LOCAL_BOARD_SLUGS.includes(board.slug);
       postData.boardId = boardId;

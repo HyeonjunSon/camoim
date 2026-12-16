@@ -29,6 +29,7 @@ import { BOARD_ICONS, SECTION_ICONS } from '../../lib/icons';
 import CurrencyWidget from '../../components/CurrencyWidget';
 import TrendingPlaces from '../../components/TrendingPlaces';
 import TodayVisitors from '../../components/TodayVisitors';
+import HomeAdBanner from '../../components/HomeAdBanner';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -538,6 +539,9 @@ export default function HomeScreen({ navigation }) {
 
       {/* 🔥 Hot Topics */}
       <HotTopicsSection />
+
+      {/* Paid banner (admin-managed; nothing renders when none is live) */}
+      <HomeAdBanner refreshKey={currencyKey} />
 
       {/* 🔥 Trending places this week (weekly top 5 — tapping opens it on the map) */}
       <TrendingPlaces refreshKey={currencyKey} />
