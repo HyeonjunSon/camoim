@@ -5,8 +5,8 @@ closer to reality.
 
 ```
 Client unit (jest-expo)        121 tests · ~1s    pure logic, no native
-Server unit + integration      184 tests · ~15s   real Express + in-memory MongoDB + real Socket.io
-Web unit (node:test)            48 tests · <1s    sanitizer, shared constants, routes
+Server unit + integration      186 tests · ~15s   real Express + in-memory MongoDB + real Socket.io
+Web unit (node:test)            50 tests · <1s    sanitizer, shared constants, routes
 Maestro E2E                      2 flows          real app on a device/emulator
 ```
 

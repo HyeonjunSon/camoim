@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Field, { inputClass } from '../Field';
 import { CITIES, cityLabel } from '@/lib/boards';
+import { parsePostRef } from '@/lib/pushLink';
 
 const TITLE_MAX = 60; // server/routes/admin.js PUSH_TITLE_MAX
 const BODY_MAX = 200; // PUSH_BODY_MAX
@@ -25,6 +26,9 @@ export default function PushComposer({ universities }: { universities: string[] 
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [target, setTarget] = useState<Target>({ city: '', university: '', role: '' });
+  const [postRef, setPostRef] = useState('');
+  // Title of the linked post, as the dry run confirmed it — shown next to the send button
+  const [linked, setLinked] = useState<{ id: string; title: string } | null>(null);
   const [count, setCount] = useState<number | null>(null);
   const [busy, setBusy] = useState<'count' | 'send' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -39,6 +43,8 @@ export default function PushComposer({ universities }: { universities: string[] 
   const setTitleE = edit(setTitle);
   const setBodyE = edit(setBody);
   const setTargetE = edit(setTarget);
+  const setPostRefE = edit(setPostRef);
+  const postId = parsePostRef(postRef);
 
   const payloadTarget = Object.fromEntries(Object.entries(target).filter(([, v]) => v));
   const audience =
@@ -54,19 +60,27 @@ export default function PushComposer({ universities }: { universities: string[] 
     const res = await fetch('/api/bff/admin/push', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title: title.trim(), body: body.trim(), target: payloadTarget, dryRun }),
+      body: JSON.stringify({
+        title: title.trim(),
+        body: body.trim(),
+        target: payloadTarget,
+        dryRun,
+        ...(postId ? { postId } : {}),
+      }),
     });
     const json = await res.json();
     if (!res.ok || !json.success) throw new Error(json.message || '처리하지 못했어요.');
-    return json.data as { count?: number; sent?: number };
+    return json.data as { count?: number; sent?: number; post?: { id: string; title: string } | null };
   }
 
   async function check() {
     if (!title.trim() || !body.trim()) return setError('제목과 내용을 모두 입력해주세요.');
+    if (postId === null) return setError('연결할 글에는 글 링크(…/posts/…)나 글 ID를 넣어주세요.');
     setBusy('count');
     setError(null);
     try {
       const data = await post(true);
+      setLinked(data.post ?? null);
       setCount(data.count ?? 0);
     } catch (e) {
       setError(e instanceof Error ? e.message : '처리하지 못했어요.');
@@ -79,7 +93,9 @@ export default function PushComposer({ universities }: { universities: string[] 
     if (count === null || count === 0) return;
     if (
       !window.confirm(
-        `${audience} ${count.toLocaleString('en-CA')}명에게 지금 보낼까요?\n\n“${title.trim()}”\n\n보낸 뒤에는 취소할 수 없어요.`
+        `${audience} ${count.toLocaleString('en-CA')}명에게 지금 보낼까요?\n\n“${title.trim()}”\n${
+          linked ? `누르면 열리는 글: ${linked.title}\n` : ''
+        }\n보낸 뒤에는 취소할 수 없어요.`
       )
     ) {
       return;
@@ -92,6 +108,8 @@ export default function PushComposer({ universities }: { universities: string[] 
       setCount(null);
       setTitle('');
       setBody('');
+      setPostRef('');
+      setLinked(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : '보내지 못했어요.');
     } finally {
@@ -122,6 +140,22 @@ export default function PushComposer({ universities }: { universities: string[] 
             placeholder="알림에 보일 내용"
             className={`${inputClass} h-auto py-2.5`}
           />
+        </Field>
+
+        <Field id="push-post" label="눌렀을 때 열 글 (선택)">
+          <input
+            id="push-post"
+            value={postRef}
+            onChange={(e) => setPostRefE(e.target.value)}
+            placeholder="https://camoimapp.com/posts/… 또는 글 ID"
+            className={inputClass}
+            aria-invalid={postId === null ? true : undefined}
+          />
+          <p className={`mt-1.5 text-[12.5px] ${postId === null ? 'text-danger' : 'text-muted'}`}>
+            {postId === null
+              ? '글 링크(…/posts/…)나 글 ID를 넣어주세요.'
+              : '비워두면 앱의 알림 목록이 열려요. 전체 푸시는 알림 목록에 남지 않으니, 보여줄 글이 있다면 꼭 연결하세요.'}
+          </p>
         </Field>
 
         <fieldset>
@@ -219,6 +253,14 @@ export default function PushComposer({ universities }: { universities: string[] 
             <p className="text-[15px]">
               <strong>{audience}</strong> 중 알림을 켜 둔{' '}
               <strong className="text-danger tabular-nums">{count.toLocaleString('en-CA')}명</strong>에게 보내져요.
+              {linked ? (
+                <span className="mt-1.5 block text-[13.5px] text-ink-3">
+                  누르면 열리는 글:{' '}
+                  <a href={`/posts/${linked.id}`} target="_blank" rel="noreferrer" className="font-semibold text-brand-ink underline">
+                    {linked.title}
+                  </a>
+                </span>
+              ) : null}
               <span className="mt-1 block text-[13px] text-muted">보낸 뒤에는 취소할 수 없어요.</span>
             </p>
             <div className="flex flex-wrap gap-2">

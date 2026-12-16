@@ -208,9 +208,9 @@ DECISIONS.md의 트레이드오프는 사실과 어긋나면 역효과가 난다
 
 ```bash
 npm test             # 클라이언트 Jest (121 tests)
-npm run test:server  # 서버 Jest — 유닛 + 통합 (184 tests)
+npm run test:server  # 서버 Jest — 유닛 + 통합 (186 tests)
 npm run test:all     # 둘 다
-cd web && nvm use && npm test   # 웹 (Node 내장 러너, 48 tests)
+cd web && nvm use && npm test   # 웹 (Node 내장 러너, 50 tests)
 ```
 
 - 상세: [docs/TESTING.md](docs/TESTING.md), E2E: [.maestro/README.md](.maestro/README.md)
@@ -434,6 +434,9 @@ cd web && nvm use && npm test   # 웹 (Node 내장 러너, 48 tests)
     문구·대상을 고치면 인원 확인이 무효화된다 (`PushComposer.tsx`). 수신 대상 필터는
     `pushToken: /^ExponentPushToken/` — `sendPush`가 실제로 보내는 계정과 정확히 같아야 인원 수가 맞는다
     (예전 `$ne: ''`는 토큰 없는 계정까지 세었다). `admin.push.test.js`가 지킴
+  - **"눌렀을 때 열 글"(선택)** — `postId`를 주면 푸시 데이터에 실려 앱이 그 글로 연다 (`pushRoute.js`가 postId 우선).
+    전체 푸시는 Notification 레코드를 안 남기므로 연결 없이 보내면 탭해도 빈 알림 목록이 뜬다.
+    숨김·모임·학교 게시판 글은 400 (모두가 못 여는 글). 입력은 링크/경로/ID 다 받음 (`web/src/lib/pushLink.ts`)
   - 게시판 slug는 생성 후 수정 불가 (앱·웹 규칙이 slug 기준). 학교 이름 변경은 회원·게시판·인증신청까지 일괄 변경
   - 운영 로그 시간은 `Intl` 숫자 파츠로 만든다 — 서버 Node에 ko-KR 데이터가 없어 `toLocaleString('ko-KR')`이 "PM"을 찍는다
   - [x] Vercel 배포 + `camoimapp.com` 연결 (2026-10-23)

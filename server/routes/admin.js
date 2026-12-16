@@ -1011,15 +1011,34 @@ router.post('/push', async (req, res) => {
     if (typeof target.university === 'string' && target.university) filter.university = target.university;
     if (typeof target.role === 'string' && target.role) filter.role = target.role;
 
+    // Optional post to open on tap. Broadcasts leave no notification record, so without a
+    // link a tap lands on an empty notification list. Only posts everyone can open qualify:
+    // not hidden, not a group post, not a school board (members only).
+    let link = null;
+    if (req.body.postId != null && req.body.postId !== '') {
+      const postId = String(req.body.postId);
+      if (!mongoose.isValidObjectId(postId)) {
+        return res.status(400).json({ success: false, message: '연결할 글 ID가 올바르지 않아요.' });
+      }
+      const post = await Post.findById(postId).select('title hidden autoHidden groupId boardId').lean();
+      if (!post) return res.status(400).json({ success: false, message: '연결할 글을 찾을 수 없어요.' });
+      const board = post.boardId ? await Board.findById(post.boardId).select('isUniversityBoard').lean() : null;
+      if (post.hidden || post.autoHidden || post.groupId || board?.isUniversityBoard) {
+        return res.status(400).json({ success: false, message: '모두가 볼 수 있는 글만 연결할 수 있어요 (숨김·모임·학교 게시판 글 제외).' });
+      }
+      link = { id: String(post._id), title: post.title };
+    }
+
     if (dryRun === true) {
       const count = await User.countDocuments(filter);
-      return res.json({ success: true, data: { count } });
+      return res.json({ success: true, data: { count, post: link } });
     }
 
     const users = await User.find(filter).select('_id pushToken').lean();
     const { sendPush } = require('../utils/push');
-    users.forEach(u => sendPush(u.pushToken, title, body, { type: 'admin_broadcast' }, u._id));
-    logAdmin(req, 'push.broadcast', { targetType: 'system', meta: { count: users.length, target } });
+    const data = link ? { type: 'admin_broadcast', postId: link.id } : { type: 'admin_broadcast' };
+    users.forEach(u => sendPush(u.pushToken, title, body, data, u._id));
+    logAdmin(req, 'push.broadcast', { targetType: 'system', meta: { count: users.length, target, postId: link?.id } });
     res.json({ success: true, data: { sent: users.length } });
   } catch (err) {
     console.error("[api]", req.method, req.originalUrl, err);
