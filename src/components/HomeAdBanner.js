@@ -1,7 +1,7 @@
 // The paid home slot, between hot topics and the free board. Server-driven (admin → 배너),
 // so swapping or ending an ad needs no OTA. Renders nothing when no banner is live.
 import { useEffect, useMemo, useState } from 'react';
-import { TouchableOpacity, View, StyleSheet } from 'react-native';
+import { TouchableOpacity, View, StyleSheet, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { useNavigation } from '@react-navigation/native';
 import { Text } from './StyledText';
@@ -13,6 +13,10 @@ export default function HomeAdBanner({ refreshKey = 0 }) {
   const { colors } = useTheme();
   const { t } = useLang();
   const navigation = useNavigation();
+  // Explicit size: Yoga's aspectRatio + horizontal margins left the slot narrower than
+  // the cards around it (flush left, short on the right). Width = screen minus both margins.
+  const { width: screenWidth } = useWindowDimensions();
+  const slotWidth = screenWidth - MARGIN * 2;
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [banner, setBanner] = useState(null);
 
@@ -33,7 +37,7 @@ export default function HomeAdBanner({ refreshKey = 0 }) {
 
   return (
     <TouchableOpacity
-      style={styles.wrap}
+      style={[styles.wrap, { width: slotWidth, height: (slotWidth * 5) / 12 }]}
       activeOpacity={0.88}
       onPress={() => {
         countBannerClick(banner.id);
@@ -49,10 +53,12 @@ export default function HomeAdBanner({ refreshKey = 0 }) {
   );
 }
 
+const MARGIN = 16;
+
 const createStyles = (colors) => StyleSheet.create({
   wrap: {
-    marginHorizontal: 16, marginTop: 14, borderRadius: 14, overflow: 'hidden',
-    backgroundColor: colors.inputBg, aspectRatio: 12 / 5,
+    marginHorizontal: MARGIN, marginTop: 14, borderRadius: 14, overflow: 'hidden',
+    backgroundColor: colors.inputBg,
   },
   image: { width: '100%', height: '100%' },
   badge: {
