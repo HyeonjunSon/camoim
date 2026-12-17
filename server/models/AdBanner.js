@@ -6,7 +6,7 @@ const mongoose = require('mongoose');
 const adBannerSchema = new mongoose.Schema(
   {
     title: { type: String, required: true, trim: true, maxlength: 60 }, // alt text + admin label
-    imageUrl: { type: String, required: true },
+    imageUrl: { type: String, default: '' }, // '' = text banner (clients draw the title on a tinted card)
     postId: { type: mongoose.Schema.Types.ObjectId, ref: 'Post', required: true },
     startsAt: { type: Date, default: null }, // null = from now
     endsAt: { type: Date, default: null }, // null = until switched off

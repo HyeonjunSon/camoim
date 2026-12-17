@@ -1,5 +1,6 @@
 // The paid home slot, between hot topics and the free board. Server-driven (admin → 배너),
-// so swapping or ending an ad needs no OTA. Renders nothing when no banner is live.
+// so swapping or ending an ad needs no OTA. The server rotates among live banners; one with
+// no image renders as a text card. Renders nothing when no banner is live.
 import { useEffect, useMemo, useState } from 'react';
 import { TouchableOpacity, View, StyleSheet, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
@@ -47,7 +48,16 @@ export default function HomeAdBanner({ refreshKey = 0 }) {
       accessibilityLabel={banner.title}
       testID="home-ad-banner"
     >
-      <Image source={{ uri: banner.imageUrl }} style={styles.image} contentFit="cover" cachePolicy="memory-disk" transition={150} />
+      {banner.imageUrl ? (
+        <Image source={{ uri: banner.imageUrl }} style={styles.image} contentFit="cover" cachePolicy="memory-disk" transition={150} />
+      ) : (
+        // Text banner: most promo posts have no landscape art, so the title is the banner
+        <View style={styles.textCard}>
+          <Text style={styles.textKicker}>{t('board.adPromo')}</Text>
+          <Text style={styles.textTitle} numberOfLines={2}>{banner.title}</Text>
+          <Text style={styles.textKicker}>{t('board.adMore')} ›</Text>
+        </View>
+      )}
       <View style={styles.badge}><Text style={styles.badgeText}>{t('board.adLabel')}</Text></View>
     </TouchableOpacity>
   );
@@ -61,6 +71,12 @@ const createStyles = (colors) => StyleSheet.create({
     backgroundColor: colors.inputBg,
   },
   image: { width: '100%', height: '100%' },
+  textCard: {
+    flex: 1, justifyContent: 'space-between', padding: 16, paddingRight: 44,
+    backgroundColor: '#0369A1', // dark sky: white text stays above 4.5:1
+  },
+  textKicker: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.85)' },
+  textTitle: { fontSize: 18, lineHeight: 24, fontWeight: '800', color: '#FFFFFF' },
   badge: {
     position: 'absolute', top: 8, right: 8, borderRadius: 6,
     paddingHorizontal: 6, paddingVertical: 2, backgroundColor: 'rgba(0,0,0,0.55)',

@@ -22,18 +22,31 @@ function liveFilter(now = new Date()) {
   };
 }
 
-const publicShape = (b) => ({ id: String(b._id), title: b.title, imageUrl: b.imageUrl, postId: String(b.postId) });
+const publicShape = (b) => ({ id: String(b._id), title: b.title, imageUrl: b.imageUrl || '', postId: String(b.postId) });
 
-// ── GET /api/banners/active ── the newest live banner whose post is still up, or null
+/**
+ * Picks one banner from the live pool. Several paid/free ads share the slot, so each request
+ * draws one at random — over many home loads every banner gets about the same share.
+ */
+function pickBanner(pool, rand = Math.random) {
+  if (!pool.length) return null;
+  return pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))];
+}
+
+// ── GET /api/banners/active ── one live banner (rotating among all of them), or null
 publicRouter.get('/active', async (req, res) => {
   try {
-    const live = await AdBanner.find(liveFilter()).sort({ createdAt: -1 }).limit(5).lean();
-    for (const b of live) {
-      // A banner whose post was deleted or hidden would open a dead page — skip it
-      const post = await Post.findOne({ _id: b.postId, hidden: { $ne: true }, autoHidden: { $ne: true } }).select('_id').lean();
-      if (post) return res.json({ success: true, data: publicShape(b) });
-    }
-    res.json({ success: true, data: null });
+    const live = await AdBanner.find(liveFilter()).sort({ createdAt: -1 }).limit(50).lean();
+    if (!live.length) return res.json({ success: true, data: null });
+    // A banner whose post was deleted or hidden would open a dead page — drop it (one query)
+    const visible = await Post.find({
+      _id: { $in: live.map((b) => b.postId) },
+      hidden: { $ne: true },
+      autoHidden: { $ne: true },
+    }).select('_id').lean();
+    const ok = new Set(visible.map((p) => String(p._id)));
+    const picked = pickBanner(live.filter((b) => ok.has(String(b.postId))));
+    res.json({ success: true, data: picked ? publicShape(picked) : null });
   } catch (err) {
     console.error('[api]', req.method, req.originalUrl, err);
     res.status(500).json({ success: false, message: '서버 오류' });
@@ -68,8 +81,9 @@ async function readBody(body, partial) {
     fields.title = title;
   }
   if (!partial || body.imageUrl !== undefined) {
+    // Optional: without an image the apps draw the title as a text banner
     const url = typeof body.imageUrl === 'string' ? body.imageUrl.trim() : '';
-    if (!/^https:\/\//.test(url)) return { error: '배너 이미지를 올려주세요.' };
+    if (url && !/^https:\/\//.test(url)) return { error: '이미지 주소가 올바르지 않아요.' };
     fields.imageUrl = url;
   }
   if (!partial || body.postId !== undefined) {
@@ -159,4 +173,4 @@ adminRouter.delete('/:id', async (req, res) => {
   }
 });
 
-module.exports = { publicRouter, adminRouter, liveFilter };
+module.exports = { publicRouter, adminRouter, liveFilter, pickBanner };

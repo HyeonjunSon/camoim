@@ -148,7 +148,7 @@ export const TRANSLATIONS = {
     },
     board: {
       promoNote: '누구나 홍보 글을 올릴 수 있어요 (하루 2개까지). 캐모임은 광고 내용을 보증하지 않으니, 선입금·환불 불가 거래는 꼭 확인하세요.',
-      adLabel: '광고',
+      adLabel: '광고', adPromo: '광고·홍보', adMore: '자세히 보기',
       title: '게시판', filterAll: '전체', filterPinned: '자주가는',
       filterCommunity: '커뮤니티', filterQna: 'Q&A', filterMarket: '중고거래',
       filterLife: '생활정보', noPost: '아직 글이 없어요',
@@ -1122,7 +1122,7 @@ export const TRANSLATIONS = {
     },
     board: {
       promoNote: 'Anyone can post a promotion here (2 a day). CaMoim does not vouch for ads — be careful with prepayment and no-refund deals.',
-      adLabel: 'Ad',
+      adLabel: 'Ad', adPromo: 'Promotions', adMore: 'See more',
       title: 'Boards', filterAll: 'All', filterPinned: 'Pinned',
       filterCommunity: 'Community', filterQna: 'Q&A', filterMarket: 'Market',
       filterLife: 'Life Info', noPost: 'No posts yet',

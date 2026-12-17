@@ -153,7 +153,7 @@ Full text in **[docs/ENGINEERING-NOTES.md](docs/ENGINEERING-NOTES.md)**.
 
 ```
 Client unit (jest-expo)     121 tests   ~1s    pure logic, no native
-Server unit + integration   190 tests   ~15s   real Express + in-memory MongoDB + real Socket.io
+Server unit + integration   192 tests   ~15s   real Express + in-memory MongoDB + real Socket.io
 Web unit (node:test)         50 tests   <1s    sanitizer, shared constants, dead links
 Maestro E2E                   2 flows          real app on a device/emulator
 ```
@@ -238,7 +238,7 @@ moving between networks needs no edit. Production builds always use Railway rega
 this flag.
 
 ```bash
-npm run test:all        # 311 tests (client + server)
+npm run test:all        # 313 tests (client + server)
 ```
 
 ```bash

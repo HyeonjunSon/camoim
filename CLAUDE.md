@@ -208,7 +208,7 @@ DECISIONS.md의 트레이드오프는 사실과 어긋나면 역효과가 난다
 
 ```bash
 npm test             # 클라이언트 Jest (121 tests)
-npm run test:server  # 서버 Jest — 유닛 + 통합 (190 tests)
+npm run test:server  # 서버 Jest — 유닛 + 통합 (192 tests)
 npm run test:all     # 둘 다
 cd web && nvm use && npm test   # 웹 (Node 내장 러너, 50 tests)
 ```
@@ -533,7 +533,8 @@ cd web && nvm use && npm test   # 웹 (Node 내장 러너, 50 tests)
   말머리 `discount/service/lesson/event` (3곳 동기화). 상단에 "광고 내용 보증 안 함" 안내
 - 게시판은 `server/index.js`의 `seedBoards` 공식 목록에 있어야 한다 — 목록 밖 일반 게시판은 **시작할 때 삭제**된다
 - **배너 = 유료 자리** (`models/AdBanner.js`, `routes/banners.js`). 관리자가 웹 `/admin/banners`에서 이미지·연결 글·기간을 정한다.
-  앱 홈(인기 토픽 아래, `HomeAdBanner.js`)·웹 홈 사이드바(`AdBanner.tsx`). 켜진 배너가 여럿이면 최신 1개. 이미지 비율 12:5
+  앱 홈(인기 토픽 아래, `HomeAdBanner.js`)·웹 홈 사이드바(`AdBanner.tsx`). 켜진 배너가 여럿이면 **요청마다 무작위 1개**(`pickBanner`)로 돌아가며 노출 — 서버만 바뀌므로 구버전 앱도 적용. 웹 홈은 그래서 배너 fetch를 캐시하지 않는다(`revalidate: 0`). 이미지 비율 12:5
+  - **이미지는 선택** — 없으면 배너 문구(`title`)를 진한 하늘색(#0369A1, 흰 글씨 AA) 글자 카드로 그린다. 홍보 글 대부분은 가로 이미지가 없어서 (2026-12 무료 배너 이벤트용)
   - 노출·클릭은 `POST /api/banners/:id/view|click` (비로그인 허용, 200 JSON — BFF가 빈 204를 못 다룸)
   - 연결 글 검사는 푸시와 같은 `utils/publicPost.js` (숨김·모임·학교 게시판 글 거절). 글이 숨겨지면 배너도 자동으로 안 나감
 

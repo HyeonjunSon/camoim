@@ -34,7 +34,7 @@ export default async function PostTableRow({
       <Link
         href={`/posts/${post.id}`}
         prefetch={false}
-        className={`grid grid-cols-1 gap-1 border-b border-line-faint px-5 py-3 text-ink hover:bg-brand-tint-soft sm:grid-cols-[minmax(0,1fr)_7rem_4.5rem_3rem_3.5rem] sm:items-center sm:gap-3 sm:px-6 sm:py-2.5 ${
+        className={`grid grid-cols-1 gap-1 border-b border-line-faint px-5 py-3 text-ink hover:bg-brand-tint-soft sm:grid-cols-[minmax(0,1fr)_7rem_4.5rem_3.5rem_3rem] sm:items-center sm:gap-3 sm:px-6 sm:py-2.5 ${
           badge === 'sold' ? 'text-muted' : ''
         }`}
       >
@@ -76,12 +76,12 @@ export default async function PostTableRow({
           <span className="truncate sm:text-[13px] sm:text-ink-3">{post.nickname}</span>
           <span className="sm:text-center">{timeAgo(post.createdAt, undefined, lang)}</span>
           <span className="sm:text-center">
-            <span className="sm:hidden">{m.likesShort}</span>
-            {post.likeCount ?? 0}
-          </span>
-          <span className="sm:text-center">
             <span className="sm:hidden">{m.viewsShort}</span>
             {post.viewCount ?? 0}
+          </span>
+          <span className="sm:text-center">
+            <span className="sm:hidden">{m.likesShort}</span>
+            {post.likeCount ?? 0}
           </span>
         </span>
       </Link>
@@ -95,13 +95,13 @@ export async function PostTableHead() {
   return (
     <div
       aria-hidden
-      className="hidden border-b border-line-faint bg-field px-6 py-2 text-[12.5px] font-semibold text-muted sm:grid sm:grid-cols-[minmax(0,1fr)_7rem_4.5rem_3rem_3.5rem] sm:gap-3"
+      className="hidden border-b border-line-faint bg-field px-6 py-2 text-[12.5px] font-semibold text-muted sm:grid sm:grid-cols-[minmax(0,1fr)_7rem_4.5rem_3.5rem_3rem] sm:gap-3"
     >
       <span className="text-center">{m.colTitle}</span>
       <span>{m.colAuthor}</span>
       <span className="text-center">{m.colDate}</span>
-      <span className="text-center">{m.colLikes}</span>
       <span className="text-center">{m.colViews}</span>
+      <span className="text-center">{m.colLikes}</span>
     </div>
   );
 }

@@ -82,7 +82,6 @@ export default function BannerManager({ initial }: { initial: AdminBanner[] }) {
 
   async function create() {
     if (!title.trim()) return setError('배너 이름을 적어주세요.');
-    if (!imageUrl) return setError('배너 이미지를 올려주세요.');
     if (!postId) return setError('연결할 글의 링크(…/posts/…)나 ID를 넣어주세요.');
     setBusy(true);
     setError(null);
@@ -131,12 +130,12 @@ export default function BannerManager({ initial }: { initial: AdminBanner[] }) {
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-4 rounded-card border border-line-soft bg-surface px-5 py-5 sm:px-6">
         <h2 className="text-lg font-bold">새 배너</h2>
-        <Field id="banner-title" label="배너 이름 (관리용·이미지 설명)">
-          <input id="banner-title" value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} placeholder="스키 리프트권 할인" className={inputClass} />
+        <Field id="banner-title" label="배너 문구 (이미지가 없으면 이 글자가 배너가 돼요)">
+          <input id="banner-title" value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} placeholder="스키 리프트권 최대 25% 할인" className={inputClass} />
         </Field>
 
         <div>
-          <p className="text-[13.5px] font-semibold text-ink-3">배너 이미지 <span className="font-normal text-muted">(가로형 권장 · 1200×500)</span></p>
+          <p className="text-[13.5px] font-semibold text-ink-3">배너 이미지 <span className="font-normal text-muted">(선택 · 가로형 1200×500)</span></p>
           <div className="mt-1.5 flex flex-wrap items-center gap-3">
             {imageUrl ? (
               <span className="relative block aspect-[12/5] w-60 overflow-hidden rounded-xl border border-line-soft bg-shade">
@@ -148,7 +147,10 @@ export default function BannerManager({ initial }: { initial: AdminBanner[] }) {
               <input ref={fileRef} type="file" accept="image/*" className="sr-only" disabled={busy} onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
             </label>
           </div>
-          <p className="mt-1.5 text-[12.5px] text-muted">앱·웹 모두 12:5 비율로 잘라서 보여줘요. 중요한 글씨는 가운데에 두세요.</p>
+          <p className="mt-1.5 text-[12.5px] text-muted">
+            앱·웹 모두 12:5 비율로 잘라서 보여줘요. 이미지가 없으면 위 문구를 파란 글자 배너로 보여줘요.
+            켜진 배너가 여러 개면 홈을 열 때마다 돌아가며 나와요.
+          </p>
         </div>
 
         <Field id="banner-post" label="누르면 열릴 글">
@@ -196,7 +198,13 @@ export default function BannerManager({ initial }: { initial: AdminBanner[] }) {
             {initial.map((b) => (
               <li key={b.id} className="flex flex-wrap items-center gap-4 border-b border-line-faint px-5 py-4 last:border-b-0 sm:px-6">
                 <span className="relative block aspect-[12/5] w-36 shrink-0 overflow-hidden rounded-lg bg-shade">
-                  <Image src={b.imageUrl} alt="" fill sizes="144px" className="object-cover" />
+                  {b.imageUrl ? (
+                    <Image src={b.imageUrl} alt="" fill sizes="144px" className="object-cover" />
+                  ) : (
+                    <span className="absolute inset-0 flex items-center bg-[#0369A1] p-2 text-[11px] leading-tight font-bold text-white">
+                      <span className="line-clamp-3">{b.title}</span>
+                    </span>
+                  )}
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-2 font-semibold">

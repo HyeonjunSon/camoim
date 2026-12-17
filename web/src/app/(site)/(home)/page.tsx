@@ -59,7 +59,8 @@ export default async function HomePage() {
       revalidate: 60,
     }),
     // The paid home slot — same for everyone, so cached without the session
-    apiFetchOrNull<LiveBanner | null>('/banners/active', { auth: false, revalidate: 60 }),
+    // No cache: the server rotates among live banners, so each visit should draw its own
+    apiFetchOrNull<LiveBanner | null>('/banners/active', { auth: false, revalidate: 0 }),
   ]);
 
   const notice = notices?.find((n) => n.pinned) ?? notices?.[0] ?? null;

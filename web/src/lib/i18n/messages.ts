@@ -407,6 +407,8 @@ const ko = {
   },
   ad: {
     label: '광고',
+    promo: '광고·홍보',
+    more: '자세히 보기',
   },
   map: {
     rating: (avg: string, n: number) => `★ ${avg} · 리뷰 ${n}`,
@@ -1283,6 +1285,8 @@ const en: Messages = {
   },
   ad: {
     label: 'Ad',
+    promo: 'Promotions',
+    more: 'See more',
   },
   map: {
     rating: (avg, n) => `★ ${avg} · ${n} ${n === 1 ? 'review' : 'reviews'}`,

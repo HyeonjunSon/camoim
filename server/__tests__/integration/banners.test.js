@@ -100,4 +100,28 @@ describe('banners', () => {
     await create(member, { title: 't', imageUrl: 'https://x/a.jpg', postId: String(post._id) }).expect(403);
     await request(app).get('/api/admin/banners').set(auth(member)).expect(403);
   });
+
+  it('rotates among every live banner, and allows a text banner with no image', async () => {
+    const { admin, post } = await setup();
+    const a = (await create(admin, { title: 'A', imageUrl: 'https://x/a.jpg', postId: String(post._id) }).expect(201)).body.data.id;
+    const b = (await create(admin, { title: 'B 텍스트 배너', postId: String(post._id) }).expect(201)).body.data.id;
+    const seen = new Map();
+    for (let i = 0; i < 40; i++) {
+      const d = (await request(app).get('/api/banners/active')).body.data;
+      seen.set(d.id, d);
+    }
+    expect([...seen.keys()].sort()).toEqual([a, b].sort());
+    expect(seen.get(b).imageUrl).toBe('');
+  });
+});
+
+describe('pickBanner', () => {
+  const { pickBanner } = require('../../routes/banners');
+  it('returns null for an empty pool and stays in range at the edges', () => {
+    expect(pickBanner([])).toBeNull();
+    expect(pickBanner(['x', 'y', 'z'], () => 0)).toBe('x');
+    expect(pickBanner(['x', 'y', 'z'], () => 0.5)).toBe('y');
+    expect(pickBanner(['x', 'y', 'z'], () => 0.9999999)).toBe('z');
+    expect(pickBanner(['x', 'y', 'z'], () => 1)).toBe('z');
+  });
 });
